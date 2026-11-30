@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Banklycs Scraper — tools pengayaan katalog lagu yang proper.
+"""Banklycs Scraper: tools pengayaan katalog lagu yang proper.
 
 Subcommands:
   discover   Kumpulkan URL halaman lagu dari sebuah sumber (adapter).

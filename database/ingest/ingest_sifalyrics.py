@@ -2,7 +2,7 @@
 """Ingest sifalyrics.com song pages (curated popular-artist subset) into banklycs.db.
 
 Input: %TEMP%/sifa_songs/*.html. Output: BL lyric format, category EN only
-(non-English lyrics are skipped — Indonesian coverage comes from other sources).
+(non-English lyrics are skipped: Indonesian coverage comes from other sources).
 Sections are unlabeled <p> blocks; repeated blocks become CHORUS.
 """
 import glob

@@ -1135,8 +1135,8 @@ namespace Banklycs
                         }
 
                         // Single source of truth: pakai parser yang sama dengan
-                        // compile-time (ParseLyricContent) supaya grouping — termasuk
-                        // BAIT/REFF lagu Jawa — dan aturan 2 baris per slide selalu
+                        // compile-time (ParseLyricContent) supaya grouping, termasuk
+                        // BAIT/REFF lagu Jawa, dan aturan 2 baris per slide selalu
                         // identik dengan .pro yang di-inject. Header di-uppercase
                         // karena web console menstyling berdasarkan "BLANK" exact.
                         List<LyricsGroup> groups = Program.ParseLyricContent(content)
@@ -1621,7 +1621,7 @@ namespace Banklycs
                                         {
                                             skippedModified.Add(proFileName);
                                             // The edited file still exists in the library, so it
-                                            // stays playlist-eligible — just not overwritten.
+                                            // stays playlist-eligible, just not overwritten.
                                             playlistEligible.Add(proFileName);
                                             continue;
                                         }

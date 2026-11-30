@@ -38,7 +38,7 @@ python scraper.py fetch --urls urls.txt --out sifa_songs \
 ```
 
 Tips throttle: kalau rate TURUN saat workers dinaikkan, situs sedang
-throttle per-IP — turunkan workers, atau pakai proxy. Proxy publik lambat
+throttle per-IP: turunkan workers, atau pakai proxy. Proxy publik lambat
 (±5–18 dtk/request) tapi bisa diparalel ratusan worker.
 
 ### `parse`
@@ -80,9 +80,9 @@ Daftarkan di dict `ADAPTERS`. Format BL: header `VERSE n` / `CHORUS` /
 ## Pelajaran lapangan
 
 - **Zombie process**: script Python yang di-abort/timeout di Windows bisa
-  tetap hidup makan CPU — cek `tasklist | grep python` sebelum menyalahkan
+  tetap hidup makan CPU: cek `tasklist | grep python` sebelum menyalahkan
   situs atau jaringan.
 - **Throttle dinamis**: sifalyrics menahan IP agresif (~200 req/menit
   langsung hang). Proxy rotasi mengatasinya; ukuran pool > jumlah worker.
 - **Ukuran file DB bisa tetap** walau isi bertambah (SQLite reuse free
-  pages) — verifikasi pakai `COUNT(*)` + sha256, bukan ukuran file.
+  pages): verifikasi pakai `COUNT(*)` + sha256, bukan ukuran file.

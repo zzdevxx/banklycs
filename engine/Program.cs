@@ -239,7 +239,7 @@ internal class Program
 			}
 		}
 
-		// 3. Resolve Theme Template — satu sumber kebenaran dengan jalur server
+		// 3. Resolve Theme Template: satu sumber kebenaran dengan jalur server
 		// (Banklycs group diprioritaskan, sama seperti inject via API).
 		if (!EnsureThemeLoaded(path, proPresenterDir) || s_baseSlideTemplate == null || s_themeDocFull == null)
 		{
@@ -465,7 +465,7 @@ internal class Program
 		Console.WriteLine("\n==============================================================================");
 		if (errors.Count > 0)
 		{
-			Console.WriteLine($"SELESAI DENGAN {errors.Count} ERROR — periksa Engine\\last_errors.txt sebelum tayang!");
+			Console.WriteLine($"SELESAI DENGAN {errors.Count} ERROR: periksa Engine\\last_errors.txt sebelum tayang!");
 			Environment.ExitCode = 1;
 		}
 		else
@@ -592,7 +592,7 @@ internal class Program
 				return;
 			}
 
-			// Resolve ProPresenter Dir — satu sumber dengan server (termasuk
+			// Resolve ProPresenter Dir: satu sumber dengan server (termasuk
 			// fallback USERPROFILE\Documents yang tidak ada di salinan inline lama).
 			string proPresenterDir = Banklycs.StudioServer.ResolveProPresenterDir();
 
@@ -809,7 +809,7 @@ internal class Program
 		// Prefer typography recovered from the native template slide (exact ProPresenter match).
 		// Fall back to genre-based defaults if template was not loaded.
 		// typoSlide = slide template yang dipilih untuk lagu ini (praise/worship),
-		// bukan template aktif global — lagu worship harus dapat tipografi worship.
+		// bukan template aktif global: lagu worship harus dapat tipografi worship.
 		string font = s_tplFont;
 		double pt = s_tplFontPt;
 		bool isBold = s_tplBold;
@@ -1383,7 +1383,7 @@ internal class Program
 	{
 		// Document UUID resolution order:
 		// 1. Reuse the UUID already inside the existing .pro (recompile keeps
-		//    ProPresenter playlist references intact — the Mujizat class of
+		//    ProPresenter playlist references intact: the Mujizat class of
 		//    breakage disappears, and user-side playlist edits survive).
 		// 2. Fall back to a deterministic UUIDv5 derived from the file name,
 		//    so the same song always compiles to the same identity even after

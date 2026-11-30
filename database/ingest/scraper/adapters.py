@@ -297,7 +297,7 @@ class BloggerKpk:
             start += 100
             time.sleep(0.5)
         # tulis judul entry (fetch feed sudah sekaligus konten; fetch per-entry
-        # tidak diperlukan — parser membaca dump feed langsung)
+        # tidak diperlukan: parser membaca dump feed langsung)
         open(out, 'w').write(f'# feed entries: {len(titles)} (gunakan parse langsung)')
         print(f'{len(titles)} entri feed terbaca; konten feed disimpan otomatis saat parse')
 
