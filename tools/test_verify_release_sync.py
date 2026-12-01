@@ -82,6 +82,37 @@ class VerifyReleaseSyncTests(unittest.TestCase):
             self.assertEqual(exit_code, 0, output.getvalue())
             self.assertIn("[PASS]", output.getvalue())
 
+            portal_path.write_text(
+                " ".join(
+                    (
+                        "1,000",
+                        f"Database size: {database_size:,} bytes",
+                        database_sha256,
+                        f"Installer size: {installer_size:,} bytes",
+                        installer_sha256,
+                        "Banklycs-Setup-2.7.0.exe",
+                    )
+                ),
+                encoding="utf-8",
+            )
+
+            with patch.multiple(
+                verify_release_sync,
+                DB_PATH=database_path,
+                MANIFEST_PATH=manifest_path,
+                CSPROJ_PATH=csproj_path,
+                SERVER_PATH=server_path,
+                ISS_PATH=installer_script_path,
+                DIST_DIR=dist_path,
+                PORTAL_HTML=portal_path,
+            ):
+                output_en = io.StringIO()
+                with contextlib.redirect_stdout(output_en):
+                    exit_code_en = verify_release_sync.main()
+
+            self.assertEqual(exit_code_en, 0, output_en.getvalue())
+            self.assertIn("[PASS]", output_en.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
