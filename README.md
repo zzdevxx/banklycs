@@ -1,5 +1,12 @@
 # Banklycs v2.7
 
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![WPF](https://img.shields.io/badge/WPF-WebView2-0078D7?style=flat-square&logo=windows&logoColor=white)](https://learn.microsoft.com/dotnet/desktop/wpf/)
+[![SQLite](https://img.shields.io/badge/SQLite-FTS5-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/fts5.html)
+[![ProPresenter](https://img.shields.io/badge/ProPresenter-7-8B5CF6?style=flat-square)](https://renewedvision.com/propresenter/)
+[![Songs](https://img.shields.io/badge/catalog-54%2C204_songs-16a34a?style=flat-square)](#)
+[![License](https://img.shields.io/badge/license-MIT-success?style=flat-square)](LICENSE)
+
 Aplikasi desktop native untuk ProPresenter 7: 54.204 lagu rohani siap tayang, satu klik inject. Window native, tray icon, installer sungguhan. Arsitekturnya setara ProPresenter 7: .NET 10 + WPF + WebView2 + SQLite + Protobuf.
 
 > Portal resmi: [zzdree.my.id/banklycs](https://zzdree.my.id/banklycs/) (repo portal: [banklycs-download](https://github.com/zzdevxx/banklycs-download)). Semua versi terarsip di [Releases](https://github.com/zzdevxx/banklycs/releases): v1.0 (legacy START.vbs + Edge), v2.0, v2.1, dst.
