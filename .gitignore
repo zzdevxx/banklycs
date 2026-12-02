@@ -39,3 +39,6 @@ dist/
 __pycache__/
 *.pyc
 *.log
+
+# Runtime state kept beside the project (config, inject state, WebView2 cache).
+.appdata/
