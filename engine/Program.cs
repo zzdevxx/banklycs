@@ -22,8 +22,56 @@ internal class Program
 	}
 
 	// BAIT/REFF are the Indonesian section names used by KJ/NKB/PKJ hymnals.
-	// RULES.md promises the engine normalizes them, so they are part of the header set here.
-	private static readonly Regex HeaderRegex = new Regex("^(BLANK|INTRO|VERSE(\\s+\\d+)?|PRE[\\s\\-]*CHORUS(\\s+\\d+)?|CHORUS(\\s+\\d+)?|BRIDGE(\\s+\\d+)?|TAG|INTERLUDE|ENDING|OUTRO|BAIT(\\s+\\d+)?|REFF(\\s+\\d+)?)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+	// The number is optional and may be glued to the kind ("Verse2").
+	private static readonly Regex HeaderRegex = new Regex(
+		"^(BLANK|INTRO|VERSE|PRE[\\s\\-]*CHORUS|CHORUS|BRIDGE|TAG|INTERLUDE|ENDING|OUTRO|BAIT|REFF)(?:\\s*(\\d+))?$",
+		RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+	// Scraped lyrics use many marker shapes: "Chorus:", "[Verse 2]", "(Pre-Chorus)",
+	// "Verse2", "TAG 1". Normalize them to the canonical names the projection
+	// template and the color map expect. Returns null when the line is lyric text.
+	internal static string? NormalizeHeader(string rawLine)
+	{
+		string s = rawLine.Trim();
+		if (s.Length == 0 || s.Length > 40) return null;
+
+		// Scrapers emit unmatched delimiters ("VERSE]", "[Chorus:", "Bridge):") and
+		// emphasis markers ("*(Bridge)*:"), so each wrapper is peeled independently.
+		// Lyric lines fail the regex below, so peeling cannot damage real lyric text.
+		for (int pass = 0; pass < 3; pass++)
+		{
+			string before = s;
+			s = s.TrimStart('[', '(', '*').TrimEnd(')', ']', '*').TrimEnd(':').Trim();
+			if (s == before) break;
+		}
+
+		s = Regex.Replace(s, @"\s*-\s*", "-");
+		Match match = HeaderRegex.Match(s);
+		if (!match.Success) return null;
+
+		string kind = Regex.Replace(match.Groups[1].Value.ToUpperInvariant(), @"[\s\-]+", "-");
+		if (kind == "PRECHORUS") kind = "PRE-CHORUS";
+		// Store the same canonical kind the engine projects (BAIT -> Verse, REFF -> Chorus).
+		if (kind == "BAIT") kind = "VERSE";
+		else if (kind == "REFF") kind = "CHORUS";
+		// Numbered markers only where the projection template and the color map expect them.
+		bool numbered = kind is "VERSE" or "PRE-CHORUS" or "CHORUS" or "BRIDGE" or "TAG";
+		string suffix = (match.Groups[2].Success && numbered) ? " " + match.Groups[2].Value : "";
+		return kind switch
+		{
+			"BLANK" => "Blank",
+			"INTRO" => "Intro",
+			"VERSE" => "Verse" + suffix,
+			"PRE-CHORUS" => "Pre-Chorus" + suffix,
+			"CHORUS" => "Chorus" + suffix,
+			"BRIDGE" => "Bridge" + suffix,
+			"TAG" => "Tag" + suffix,
+			"INTERLUDE" => "Interlude",
+			"ENDING" => "Ending",
+			"OUTRO" => "Outro",
+			_ => null
+		};
+	}
 
 	// ProPresenter keeps its .pro files and Playlists/Library open while it runs.
 	// An in-place partial write would leave a corrupt protobuf, so every mutation goes
@@ -753,7 +801,7 @@ internal class Program
 			color.Green = 0f;
 			color.Blue = 0f;
 		}
-		else if (text.Contains("verse"))
+		else if (text.Contains("verse") || text.Contains("bait"))
 		{
 			color.Red = 0f;
 			color.Green = 0.4666667f;
@@ -765,7 +813,7 @@ internal class Program
 			color.Green = 48f / 85f;
 			color.Blue = 0.1019608f;
 		}
-		else if (text.Contains("chorus"))
+		else if (text.Contains("chorus") || text.Contains("reff"))
 		{
 			color.Red = 0.8f;
 			color.Green = 0f;
@@ -915,76 +963,17 @@ internal class Program
 		for (int i = 0; i < array2.Length; i++)
 		{
 			string text = array2[i].Trim();
-			if (HeaderRegex.IsMatch(text))
+			string? normalizedHeader = NormalizeHeader(text);
+			if (normalizedHeader != null)
 			{
 				if (list2.Count > 0 && parsedGroup != null)
 				{
 					parsedGroup.Slides.Add(new List<string>(list2));
 					list2.Clear();
 				}
-				string text2 = text;
-				string text3 = text2.ToUpperInvariant();
-				switch (text3)
-				{
-				case "BLANK":
-					text2 = "Blank";
-					break;
-				case "INTRO":
-					text2 = "Intro";
-					break;
-				case "OUTRO":
-					text2 = "Outro";
-					break;
-				case "ENDING":
-					text2 = "Ending";
-					break;
-				case "INTERLUDE":
-					text2 = "Interlude";
-					break;
-				case "TAG":
-					text2 = "Tag";
-					break;
-				case "BRIDGE":
-					text2 = "Bridge";
-					break;
-				default:
-					if (Regex.IsMatch(text3, "^BRIDGE\\s+(\\d+)$"))
-					{
-						Match match = Regex.Match(text3, "^BRIDGE\\s+(\\d+)$");
-						text2 = "Bridge " + match.Groups[1].Value;
-					}
-					else if (text3 == "VERSE")
-					{
-						text2 = "Verse";
-					}
-					else if (Regex.IsMatch(text3, "^VERSE\\s+(\\d+)$"))
-					{
-						Match match2 = Regex.Match(text3, "^VERSE\\s+(\\d+)$");
-						text2 = "Verse " + match2.Groups[1].Value;
-					}
-					else if (text3 == "CHORUS")
-					{
-						text2 = "Chorus";
-					}
-					else if (Regex.IsMatch(text3, "^CHORUS\\s+(\\d+)$"))
-					{
-						Match match3 = Regex.Match(text3, "^CHORUS\\s+(\\d+)$");
-						text2 = "Chorus " + match3.Groups[1].Value;
-					}
-					else if (Regex.IsMatch(text3, "^PRE[\\s\\-]*CHORUS$"))
-					{
-						text2 = "Pre-Chorus";
-					}
-					else if (Regex.IsMatch(text3, "^PRE[\\s\\-]*CHORUS\\s+(\\d+)$"))
-					{
-						Match match4 = Regex.Match(text3, "^PRE[\\s\\-]*CHORUS\\s+(\\d+)$");
-						text2 = "Pre-Chorus " + match4.Groups[1].Value;
-					}
-					break;
-				}
 				parsedGroup = new ParsedGroup
 				{
-					Name = text2,
+					Name = normalizedHeader,
 					RawHeader = text
 				};
 				list.Add(parsedGroup);
@@ -1037,6 +1026,10 @@ internal class Program
 			}
 			groupToSplit.Slides = splitSlides;
 		}
+
+		// A header with no lyric lines (common scrape artifact: "VERSE 4" followed
+		// immediately by another header) must not create an empty slide group.
+		list.RemoveAll(g => g.Slides.Count == 0);
 
 		return list;
 	}

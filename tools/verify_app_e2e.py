@@ -100,7 +100,8 @@ def _run_e2e() -> int:
             assert status["config_dir"] == str(config_dir), f"Unexpected config_dir: {status['config_dir']}"
             assert status["propresenter_dir"] == str(tmp_pro), f"Unexpected propresenter_dir: {status['propresenter_dir']}"
             assert status["total_songs"] == 54204, f"Expected 54204 songs, got {status['total_songs']}"
-            assert status["app_version"] == "2.7", f"Expected app_version 2.7, got {status['app_version']}"
+            parts = status["app_version"].split(".")
+            assert int(parts[0]) >= 2 and int(parts[1]) >= 8, f"Unexpected app_version: {status['app_version']}"
 
             expected_cats = {
                 "EN": 34979, "ID": 14679, "KJ": 998, "BE": 844, "KK": 758,

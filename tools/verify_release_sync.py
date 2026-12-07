@@ -52,11 +52,44 @@ def main() -> int:
         integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
         total_songs = conn.execute("SELECT COUNT(*) FROM songs").fetchone()[0]
         cats = dict(conn.execute("SELECT category, COUNT(*) FROM songs GROUP BY category ORDER BY COUNT(*) DESC").fetchall())
+        journal_mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        application_id = conn.execute("PRAGMA application_id").fetchone()[0]
+        fts_rows = conn.execute("SELECT COUNT(*) FROM songs_fts").fetchone()[0]
+        html_like = conn.execute("SELECT COUNT(*) FROM songs WHERE content LIKE '%<%>%'").fetchone()[0]
+        non_upper_cats = conn.execute("SELECT COUNT(*) FROM songs WHERE category <> UPPER(category)").fetchone()[0]
+        decorated_markers = 0
+        marker_re = re.compile(
+            r'^\s*[\[\(]?\s*(verse|chorus|pre[\s\-]?chorus|bridge|intro|outro|ending|tag|interlude|reff|bait|blank)'
+            r'(\s*\d+)?\s*[\]\)]?\s*:?\s*$',
+            re.IGNORECASE,
+        )
+        canonical_re = re.compile(
+            r'^(BLANK|INTRO|VERSE( \d+)?|PRE-CHORUS( \d+)?|CHORUS( \d+)?|BRIDGE( \d+)?|TAG( \d+)?|'
+            r'INTERLUDE|ENDING|OUTRO|BAIT( \d+)?|REFF( \d+)?)$'
+        )
+        for (content,) in conn.execute("SELECT content FROM songs"):
+            for line in content.split("\n"):
+                text = line.strip()
+                if marker_re.match(text) and not canonical_re.match(text):
+                    decorated_markers += 1
+                    break
     finally:
         conn.close()
 
     if integrity != "ok":
         errors.append(f"SQLite integrity_check failed: {integrity}")
+    if journal_mode != "delete":
+        errors.append(f"Database journal_mode is {journal_mode!r}; a distributed single-file DB must use 'delete'")
+    if application_id != 1112231001:
+        errors.append(f"Database application_id is {application_id}, expected 1112231001 (BKLY)")
+    if fts_rows != total_songs:
+        errors.append(f"FTS drift: songs_fts={fts_rows} songs={total_songs}")
+    if html_like:
+        errors.append(f"{html_like} songs still contain HTML-like tags")
+    if non_upper_cats:
+        errors.append(f"{non_upper_cats} songs have a non-uppercase category")
+    if decorated_markers:
+        errors.append(f"{decorated_markers} songs still use decorated section markers (run database/ingest/normalize_db.py)")
 
     db_bytes = DB_PATH.stat().st_size
     db_sha256 = sha256_file(DB_PATH)

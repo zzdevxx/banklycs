@@ -102,7 +102,7 @@ namespace Banklycs
         private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
-        private const string AppVersion = "2.7";
+        private const string AppVersion = "2.8";
         private const string AppReleaseApiUrl = "https://api.github.com/repos/zzdevxx/banklycs/releases/latest";
         private const string DbManifestRemoteUrl = "https://raw.githubusercontent.com/zzdevxx/banklycs/master/database/db_manifest.json";
         private static readonly HttpClient UpdateHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -201,11 +201,7 @@ namespace Banklycs
 
         public static string FontPathFor(string rootPath)
         {
-            string? installedRoot = ResolveInstalledRoot();
-            if (installedRoot is not null && string.Equals(rootPath, installedRoot, StringComparison.OrdinalIgnoreCase))
-            {
-                return Path.Combine(rootPath, "tools", "fonts", "CMGSans-Bold.ttf");
-            }
+            // Both layouts ship tools/fonts beside the payload root.
             return Path.Combine(rootPath, "tools", "fonts", "CMGSans-Bold.ttf");
         }
 
@@ -829,6 +825,20 @@ namespace Banklycs
             }
         }
 
+        // Accept an absent Origin (non-browser client or same-origin navigation) and
+        // loopback hosts only. Reject "null", file://, extensions and any host that
+        // merely starts with a loopback name.
+        private static bool IsLocalOrigin(string origin)
+        {
+            if (string.IsNullOrEmpty(origin)) return true;
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri)) return false;
+            if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
+            string host = uri.Host.Trim('[', ']');
+            return host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                || host.Equals("::1", StringComparison.OrdinalIgnoreCase);
+        }
+
         // RFC 9457 Problem Details: application/problem+json and a stable `instance`
         // derived from the request path, so a client can tell two failures apart.
         private static void SendProblem(HttpListenerRequest req, HttpListenerResponse res, int status, string title, string detail)
@@ -851,10 +861,10 @@ namespace Banklycs
 
             // Security: CORS lockdown to localhost/127.0.0.1 or same-origin local application.
             // Reject any external website origins trying to hijack local APIs.
+            // A prefix check is not enough: "http://localhost.evil.com" also starts with
+            // "http://localhost", so parse the origin and compare the host exactly.
             string origin = req.Headers["Origin"] ?? "";
-            bool isLocalOrigin = string.IsNullOrEmpty(origin) ||
-                origin.StartsWith("http://127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
-                origin.StartsWith("http://localhost", StringComparison.OrdinalIgnoreCase);
+            bool isLocalOrigin = IsLocalOrigin(origin);
 
             if (!isLocalOrigin)
             {
@@ -1312,6 +1322,26 @@ namespace Banklycs
                             return;
                         }
 
+                        // The download URL comes from a remote JSON document, so it must be
+                        // pinned to this project's GitHub release path. Otherwise a tampered
+                        // manifest could point the updater at an arbitrary host.
+                        const string AllowedPrefix = "https://github.com/zzdevxx/banklycs/releases/download/";
+                        if (!remoteManifest.url.StartsWith(AllowedPrefix, StringComparison.OrdinalIgnoreCase))
+                        {
+                            SendProblem(req, res, 502, "Untrusted Source", "URL database di manifest tidak berasal dari rilis resmi Banklycs.");
+                            return;
+                        }
+
+                        var localManifest = ReadLocalDbManifest();
+                        if (localManifest != null
+                            && DateTime.TryParse(localManifest.version, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var localVersion)
+                            && DateTime.TryParse(remoteManifest.version, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var remoteVersion)
+                            && remoteVersion <= localVersion)
+                        {
+                            SendProblem(req, res, 409, "Already Current", "Database lokal sudah versi terbaru atau lebih baru.");
+                            return;
+                        }
+
                         string tempDb = DatabasePath + ".update-tmp";
                         try
                         {
@@ -1325,11 +1355,43 @@ namespace Banklycs
                                 stream.CopyTo(file);
                             }
 
+                            long downloadedBytes = new FileInfo(tempDb).Length;
+                            if (remoteManifest.size > 0 && downloadedBytes != remoteManifest.size)
+                            {
+                                File.Delete(tempDb);
+                                SendProblem(req, res, 502, "Size Mismatch", $"Ukuran unduhan {downloadedBytes} byte tidak sama dengan manifest {remoteManifest.size} byte. Unduhan dibatalkan.");
+                                return;
+                            }
+
                             string actualHash = Sha256File(tempDb);
                             if (!string.Equals(actualHash, remoteManifest.sha256, StringComparison.OrdinalIgnoreCase))
                             {
                                 File.Delete(tempDb);
                                 SendProblem(req, res, 502, "Checksum Mismatch", "File database yang diunduh gagal verifikasi SHA-256. Unduhan dibatalkan, database lama tetap utuh.");
+                                return;
+                            }
+
+                            // Open the candidate before touching the live file. A truncated or
+                            // foreign SQLite file must fail here, not after the swap.
+                            long candidateSongs = 0;
+                            string candidateCheck;
+                            using (var checkConn = new SqliteConnection(new SqliteConnectionStringBuilder
+                            {
+                                DataSource = tempDb,
+                                Mode = SqliteOpenMode.ReadOnly
+                            }.ToString()))
+                            {
+                                checkConn.Open();
+                                using var checkCmd = checkConn.CreateCommand();
+                                checkCmd.CommandText = "PRAGMA quick_check;";
+                                candidateCheck = Convert.ToString(checkCmd.ExecuteScalar()) ?? "";
+                                checkCmd.CommandText = "SELECT COUNT(*) FROM songs;";
+                                candidateSongs = Convert.ToInt64(checkCmd.ExecuteScalar());
+                            }
+                            if (!string.Equals(candidateCheck, "ok", StringComparison.OrdinalIgnoreCase) || candidateSongs <= 0)
+                            {
+                                File.Delete(tempDb);
+                                SendProblem(req, res, 502, "Invalid Database", "File database yang diunduh tidak lolos pemeriksaan SQLite. Database lama tetap utuh.");
                                 return;
                             }
 
@@ -1349,6 +1411,14 @@ namespace Banklycs
                                     JsonSerializer.Serialize(remoteManifest, new JsonSerializerOptions { WriteIndented = true }));
 
                                 LoadCatalog();
+                                if (Catalog.Count == 0)
+                                {
+                                    // Roll back: an empty catalog means the new file is unusable
+                                    // even though SQLite accepted it.
+                                    if (File.Exists(backup)) File.Copy(backup, DatabasePath, overwrite: true);
+                                    LoadCatalog();
+                                    throw new InvalidOperationException("Database baru tidak berisi lagu; database lama dipulihkan.");
+                                }
                             }
 
                             SendJson(req, res, new

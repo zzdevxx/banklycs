@@ -18,6 +18,12 @@ engine/obj/
 # Runtime state
 engine/last_port.txt
 
+# Database normalization backup (contains a full DB copy, never commit)
+database/*.bak-normalize
+database/*.bak-normalize-*
+database/*.update-tmp
+database/*.bak
+
 # Archives & Large Backups
 *.zip
 *.tar.gz

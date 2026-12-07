@@ -1,33 +1,48 @@
-# Banklycs: penutupan audit 26 November 2026
+# Banklycs: audit dan rilis 2.8 (8 Desember 2026)
 
-Perbaikan isolasi konfigurasi dan audit software selesai pada cakupan di bawah. Installer GitHub Release `v2.7` tetap sama; perubahan source ini tidak mengganti aset rilis yang sudah terbit.
+Audit engine, database, dan portal selesai. Rilis 2.8 menyiapkan installer self-contained, katalog yang dinormalisasi, dan angka portal yang cocok dengan aset aktual. Aset rilis 2.7 lama tidak diubah.
 
-## Perbaikan yang diuji
+## Temuan utama
 
-Pada Windows, penggantian environment `LOCALAPPDATA` tidak mengalihkan hasil `.NET Environment.GetFolderPath(LocalApplicationData)`. Helper lama belum menjamin pemisahan konfigurasi operator.
+1. Installer publik v2.7 di GitHub berukuran 39.884.985 byte dan framework-dependent: folder hasil instalasi berisi `Banklycs.App.exe` 188.416 byte plus DLL, sehingga butuh .NET 10 Desktop Runtime. Klaim README "self-contained, zero dependency" tidak terpenuhi pada aset itu.
+2. Build lokal 2.7 di `desktop/dist` berbeda dari aset publik (108.889.264 byte, SHA-256 `e51ff4c7...`) walau versinya sama. Angka di portal dan `ECOSYSTEM.md` menunjuk aset publik 39.884.985 byte, sedangkan `verify_release_sync.py` menuntut ukuran build lokal. Akibatnya verifikasi rilis gagal.
+3. Parser engine tidak mengenali marker bagian berhias. `Chorus:`, `[Verse 2]`, `(Pre-Chorus)`, `Verse2`, `TAG 1` dianggap lirik dan ikut tayang. Dampaknya 2.789 lagu, 232 bentuk marker.
+4. `GetGroupColor` tidak mengenali BAIT/REFF, sehingga grup himne berwarna abu-abu.
+5. Pemeriksaan origin CORS memakai `StartsWith`, sehingga `http://localhost.evil.com` diterima.
+6. Endpoint update database tidak memeriksa ukuran unduhan, tidak membatasi URL ke rilis resmi, dan tidak memvalidasi isi SQLite sebelum swap.
+7. Database master memakai `journal_mode=wal` untuk berkas yang dibaca read-only. Setiap pembukaan membuat `banklycs.db-shm` di folder repo.
+8. Tiga ribu tujuh ratus dua puluh lima lagu tidak punya artis. Hanya 11 yang dapat dipulihkan dari nama berkas. Sisanya memang tidak memiliki data artis, jadi tidak diisi dengan tebakan.
 
-Engine dan desktop sekarang memakai resolver bersama `BANKLYCS_APPDATA_DIR`, yang menerima path absolut. Resolver mencakup `config.json`, `inject_state.json`, pembacaan flag desktop, dan profil WebView2. Tanpa override, direktori data pengguna tetap menjadi default.
+## Perbaikan 2.8
 
-`/api/status` melaporkan `config_dir`. Ketiga helper di `tools/test_inject_contract.py`, `tools/verify_app_e2e.py`, dan `tools/serve_isolated_ui.py` memeriksa kecocokan direktori konfigurasi dan ProPresenter sementara sebelum melanjutkan. Binary lama ditolak sebelum helper memberikan kendali ke tes mutasi. Helper memulihkan byte `engine/last_port.txt` pada cleanup.
+- Parser: `NormalizeHeader` menerima kurung, titik dua, spasi, dan angka tanpa spasi. BAIT/REFF dipetakan ke Verse/Chorus. Grup tanpa lirik dibuang.
+- Warna grup: BAIT dan REFF kini memakai warna Verse dan Chorus.
+- CORS: origin diurai dengan `Uri` dan host dibandingkan persis (`127.0.0.1`, `localhost`, `::1`). Origin `null` dan host menyerupai loopback ditolak.
+- Update database: URL wajib berada di `https://github.com/zzdevxx/banklycs/releases/download/`, ukuran harus sama dengan manifest, kandidat harus lolos `quick_check` dan berisi lagu, lalu swap atomik dengan rollback bila katalog kosong.
+- Database: `database/ingest/normalize_db.py` menormalkan 28.113 baris marker, 1 tag HTML, 11 artis, lalu `journal_mode=DELETE`, `application_id=BKLY`, `ANALYZE`, `VACUUM`, dan `songs_fts optimize`.
+- Database baru: 54.204 lagu, 109.240.320 byte, SHA-256 `d0c84c929028f5e3673b38bf90f405ac2533763e022330bff15b6bbbc2472f73`, versi `2026-12-07T19:47:33Z`.
+- Installer 2.8: self-contained single-file, `Banklycs-Setup-2.8.0.exe`, 104.896.896 byte, SHA-256 `e9e4cc3d680cece69782b26f3a0c35890722b062442c7933541e3139f31b689d`.
+- `verify_release_sync.py` kini juga memeriksa journal mode, application_id, sinkronisasi FTS, tag HTML, kategori huruf besar, dan marker berhias.
 
 ## Bukti verifikasi
 
-- Build engine dan desktop Release lulus dengan 0 warning dan 0 error.
-- `python -m unittest tools.test_inject_contract -v`: 6/6 lulus, termasuk regresi konfigurasi dan inject-state terisolasi.
-- `python tools/verify_app_e2e.py`: lulus. Chromium memeriksa 11 tab pada lebar 1000, 1280, 1366, dan 1440 px; search, preview, About, Settings, dan alur inject lulus tanpa error console.
-- `python -m unittest tools.test_verify_release_sync -v`: 1/1 lulus. Pemeriksaan `tools/verify_release_sync.py` sebelumnya lulus untuk metadata, integritas SQLite, dan kesesuaian portal lokal.
-- Native WPF/WebView2 lulus pada development binary hasil build. Harness menjalankan salinan `Banklycs.App.exe` di payload sementara dan terhubung ke WebView2 milik proses itu melalui CDP. Sebelas tab, search, preview, rundown, About, Settings, serta inject satu lagu ke ProPresenter sementara lulus tanpa page error, console error, HTTP error, atau panggilan endpoint terlarang.
-- Hash konfigurasi operator dan byte `engine/last_port.txt` tetap sama. Proses native milik harness sudah berhenti, mutex dilepas, dan port 5050 sampai 5055 bebas. Artefak sandbox native dipertahankan sebagai bukti.
-- Audit teks README dan tiga helper Python lulus dengan 0 error/0 warning. Scanner tidak mendukung C#; perubahan C# ditinjau dan dikompilasi terpisah.
+- `dotnet build engine/ProEngine.csproj -c Release`: 0 warning, 0 error.
+- `python -m unittest tools.test_inject_contract -v`: 6/6 lulus.
+- `python -m unittest tools.test_verify_release_sync -v`: 1/1 lulus.
+- `node --test tests` di `banklycs-download`: 26/26 lulus.
+- Uji parser langsung: `A place called grace` menampilkan `CHORUS` dan `CHORUS 2`; `I Feel Like I'm Falling` menampilkan `VERSE 2`.
+- Uji CORS: `http://localhost:1234` 200, `http://127.0.0.1:5050` 200, `http://localhost.evil.com` 403, `https://evil.com` 403, `null` 403.
+- Tidak ada `banklycs.db-shm` atau `banklycs.db-wal` setelah engine membaca database.
 
-Bukti lokal berada di `C:\Users\andre\AppData\Local\Temp\opencode`:
+## Langkah rilis yang belum dijalankan
 
-- `banklycs-final-audit-20261126/post-fix/`: log suite dan `verified-summary.json`.
-- `banklycs-native-final-audit-20261126/RUN_RESULT.md`: hasil native, batas uji, dan lokasi screenshot WebView2.
-- `banklycs-config-isolation-final-20261126/parent-final-crosscheck.json`: pencocokan hash source dengan build/tes, konfigurasi operator, screenshot, output sandbox, dan cleanup native.
+1. Tag `v2.8` dan unggah `Banklycs-Setup-2.8.0.exe` serta `database_2026-12-07_19-47-33.db` ke GitHub Releases.
+2. Push repo `banklycs` dan `banklycs-download` ke tiga remote.
+3. Deploy portal ke `zzdree.my.id/banklycs/` setelah aset rilis tersedia, karena tautan langsung menunjuk ke aset `v2.8`.
+4. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 
-## Batas hasil dan resume
+## Batas
 
-Native smoke memakai development binary, bukan installer publik. Aktivasi single-instance, pemulihan dari tray, impor oleh aplikasi ProPresenter nyata, instalasi font, dan penerapan update database belum diuji pada audit ini. Warning detach CDP terjadi saat cleanup; proses native dan port sudah diperiksa terpisah setelahnya.
-
-Jangan menyentuh `D:\ANDREAS\LOCAL` atau data ProPresenter pengguna di `C:\Users\andre\OneDrive\Documents\ProPresenter`. Semua pengujian mutasi berikutnya harus tetap memakai sandbox dan handshake kedua direktori. Jangan mengulang pekerjaan audit yang sudah selesai atau mengganti aset `v2.7` tanpa pekerjaan rilis baru yang diminta pemilik.
+- Installer belum diuji pada mesin tanpa WebView2 Runtime. WebView2 Evergreen Runtime tetap prasyarat Windows 10/11.
+- Aktivasi single-instance, pemulihan tray, dan impor oleh ProPresenter nyata tidak diulang pada audit ini.
+- Jangan menyentuh data ProPresenter pengguna di `C:\Users\andre\OneDrive\Documents\ProPresenter` tanpa sandbox dan izin.

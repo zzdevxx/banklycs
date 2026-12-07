@@ -20,10 +20,16 @@ class VerifyReleaseSyncTests(unittest.TestCase):
             database_path = root / "banklycs.db"
             connection = sqlite3.connect(database_path)
             try:
-                connection.execute("CREATE TABLE songs (category TEXT)")
-                connection.executemany("INSERT INTO songs VALUES (?)", [("ID",)] * 1000)
+                connection.execute("CREATE TABLE songs (category TEXT, content TEXT)")
+                connection.executemany(
+                    "INSERT INTO songs VALUES (?, ?)",
+                    [("ID", "VERSE 1\nPuji Tuhan")] * 1000,
+                )
+                connection.execute("CREATE TABLE songs_fts (content TEXT)")
+                connection.executemany("INSERT INTO songs_fts VALUES (?)", [("VERSE 1",)] * 1000)
                 connection.execute("CREATE TABLE payload (data BLOB)")
                 connection.execute("INSERT INTO payload VALUES (?)", (b"x" * (1024 * 1024),))
+                connection.execute("PRAGMA application_id=1112231001")
                 connection.commit()
             finally:
                 connection.close()
