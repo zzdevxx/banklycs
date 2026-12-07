@@ -59,20 +59,81 @@ def main() -> int:
         non_upper_cats = conn.execute("SELECT COUNT(*) FROM songs WHERE category <> UPPER(category)").fetchone()[0]
         decorated_markers = 0
         marker_re = re.compile(
-            r'^\s*[\[\(]?\s*(verse|chorus|pre[\s\-]?chorus|bridge|intro|outro|ending|tag|interlude|reff|bait|blank)'
+            r'^\s*[\[\(]?\s*(verse|chorus|pre[\s\-]?chorus|bridge|intro|outro|ending|tag|interlude|reff|bait|blank|verso|coro|puente|estribillo)'
             r'(\s*\d+)?\s*[\]\)]?\s*:?\s*$',
             re.IGNORECASE,
         )
         canonical_re = re.compile(
             r'^(BLANK|INTRO|VERSE( \d+)?|PRE-CHORUS( \d+)?|CHORUS( \d+)?|BRIDGE( \d+)?|TAG( \d+)?|'
-            r'INTERLUDE|ENDING|OUTRO|BAIT( \d+)?|REFF( \d+)?)$'
+            r'INTERLUDE|ENDING|OUTRO)$'
         )
+        chord_loose = re.compile(
+            r'^[A-Ga-g](?:#|b)?(?:(?i:m|maj|min|dim|aug|sus|add))?\d*(?:b\d+)?(?:/[A-Ga-g](?:#|b)?)?$'
+        )
+        cue_re = re.compile(r'^(?:[Vv]\d+|[xX]\d+|\d+[xX]?)$')
+        numbers_re = re.compile(r'^[\d\s\.\|\+\-]+$')
+        missing_title = 0
+        empty_sections = 0
+        junk_lines = 0
+
+        def is_header(text: str) -> bool:
+            return bool(canonical_re.match(text))
+
+        def is_junk(text: str) -> bool:
+            if not text:
+                return False
+            if not any(ch.isalnum() for ch in text):
+                return True
+            if text.startswith("[") and text.endswith("]"):
+                return True
+            if cue_re.match(text):
+                return True
+            if numbers_re.match(text) and any(ch.isdigit() for ch in text):
+                return True
+            tokens = text.split()
+            if tokens and all(chord_loose.match(t) for t in tokens):
+                def strong(tok: str) -> bool:
+                    return (
+                        any(ch.isdigit() for ch in tok)
+                        or "#" in tok
+                        or "/" in tok
+                        or (len(tok) == 1 and tok.isupper())
+                    )
+                return any(strong(t) for t in tokens)
+            return False
+
         for (content,) in conn.execute("SELECT content FROM songs"):
-            for line in content.split("\n"):
+            rows = content.split("\n")
+            first = next((l.strip() for l in rows if l.strip()), "")
+            if first != "BLANK":
+                missing_title += 1
+            headers = [i for i, l in enumerate(rows) if is_header(l.strip())]
+            # Title-slide body lines are display text, not markers or notation:
+            # legitimate titles such as "1974", "[DASH]" or "Chorus" must pass.
+            title_body = set()
+            if headers and rows[headers[0]].strip() == "BLANK":
+                end0 = headers[1] if len(headers) > 1 else len(rows)
+                title_body = set(range(headers[0] + 1, end0))
+            for idx, line in enumerate(rows):
+                if idx in title_body:
+                    continue
                 text = line.strip()
+                if not text:
+                    continue
                 if marker_re.match(text) and not canonical_re.match(text):
                     decorated_markers += 1
                     break
+            for pos, start in enumerate(headers):
+                end = headers[pos + 1] if pos + 1 < len(headers) else len(rows)
+                has_body = any(rows[j].strip() for j in range(start + 1, end))
+                if not has_body:
+                    empty_sections += 1
+            for idx, line in enumerate(rows):
+                if idx in title_body:
+                    continue
+                text = line.strip()
+                if text and not is_header(text) and is_junk(text):
+                    junk_lines += 1
     finally:
         conn.close()
 
@@ -90,6 +151,12 @@ def main() -> int:
         errors.append(f"{non_upper_cats} songs have a non-uppercase category")
     if decorated_markers:
         errors.append(f"{decorated_markers} songs still use decorated section markers (run database/ingest/normalize_db.py)")
+    if missing_title:
+        errors.append(f"{missing_title} songs do not start with a BLANK title slide")
+    if empty_sections:
+        errors.append(f"{empty_sections} empty sections (headers without lyric lines)")
+    if junk_lines:
+        errors.append(f"{junk_lines} notation lines still present (chords, figures, annotations)")
 
     db_bytes = DB_PATH.stat().st_size
     db_sha256 = sha256_file(DB_PATH)

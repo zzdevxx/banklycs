@@ -102,7 +102,7 @@ namespace Banklycs
         private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
-        private const string AppVersion = "2.8";
+        private const string AppVersion = "2.9";
         private const string AppReleaseApiUrl = "https://api.github.com/repos/zzdevxx/banklycs/releases/latest";
         private const string DbManifestRemoteUrl = "https://raw.githubusercontent.com/zzdevxx/banklycs/master/database/db_manifest.json";
         private static readonly HttpClient UpdateHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -1238,7 +1238,7 @@ namespace Banklycs
                         // BAIT/REFF lagu Jawa, dan aturan 2 baris per slide selalu
                         // identik dengan .pro yang di-inject. Header di-uppercase
                         // karena web console menstyling berdasarkan "BLANK" exact.
-                        List<LyricsGroup> groups = Program.ParseLyricContent(content)
+                        List<LyricsGroup> groups = Program.ParseLyricContent(content, titleOnly)
                             .Select(g => new LyricsGroup
                             {
                                 header = g.Name.ToUpperInvariant(),

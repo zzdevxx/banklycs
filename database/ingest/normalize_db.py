@@ -3,13 +3,18 @@
 
 What it fixes:
   1. Section markers scraped in mixed shapes ("Chorus:", "[Verse 2]", "(Pre-Chorus)",
-     "Verse2", "TAG 1") become the canonical uppercase form the engine expects.
-  2. Stray HTML tags from scrapers are removed from lyric bodies.
-  3. Recoverable empty artists are filled from the filename suffix.
-  4. SQLite hygiene: journal_mode=DELETE, ANALYZE, VACUUM, application_id.
+     "Verse2", "TAG 1", Spanish "Verso/Puente/Coro") become the canonical uppercase
+     form the engine expects.
+  2. Every song starts with a BLANK title slide (missing titles are prepended).
+  3. Notation lines that must never be projected are removed: wholesale bracket
+     annotations, chord-only lines, number-only notation and bare cue tokens.
+  4. Section headers with no lyric lines following them are removed.
+  5. Stray HTML tags from scrapers are removed from lyric bodies.
+  6. Recoverable empty artists are filled from the filename suffix.
+  7. SQLite hygiene: journal_mode=DELETE, ANALYZE, VACUUM, application_id.
 
-Only marker-shaped whole lines are touched. Lyric lines, titles, filenames and
-song count are never changed. Run with --dry first; --apply writes a .bak copy.
+Lyric wording, titles, filenames and song count are never changed other than the
+structured removals above. Run with --dry first; apply writes a .bak copy.
 """
 from __future__ import annotations
 
@@ -24,14 +29,22 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 DB_PATH = ROOT / "database" / "banklycs.db"
 
 HEADER_RE = re.compile(
-    r'^(BLANK|INTRO|VERSE|PRE[\s\-]*CHORUS|CHORUS|BRIDGE|TAG|INTERLUDE|ENDING|OUTRO|BAIT|REFF)'
+    r'^(?:(BLANK|INTRO|VERSE|PRE[\s\-]*CHORUS|CHORUS|BRIDGE|TAG|INTERLUDE|ENDING|OUTRO|BAIT|REFF)'
+    r'|(VERSO|CORO|PUENTE|ESTRIBILLO))'
     r'(?:\s*(\d+))?$',
     re.IGNORECASE,
 )
 # Numbered markers only where the projection template and the color map expect them.
 NUMBERED = {"VERSE", "PRE-CHORUS", "CHORUS", "BRIDGE", "TAG"}
-# Indonesian hymnal names are stored under the English kind the engine projects.
-KIND_ALIASES = {"BAIT": "VERSE", "REFF": "CHORUS"}
+# Hymnal and localized names are stored under the English kind the engine projects.
+KIND_ALIASES = {
+    "BAIT": "VERSE",
+    "REFF": "CHORUS",
+    "VERSO": "VERSE",
+    "CORO": "CHORUS",
+    "ESTRIBILLO": "CHORUS",
+    "PUENTE": "BRIDGE",
+}
 TITLE_CASE = {
     "BLANK": "Blank",
     "INTRO": "Intro",
@@ -67,12 +80,13 @@ def normalize_header(line: str) -> tuple[str, str] | None:
     m = HEADER_RE.match(s)
     if not m:
         return None
-    kind = re.sub(r'[\s\-]+', '-', m.group(1).upper())
+    raw_kind = m.group(1) or m.group(2)
+    kind = re.sub(r'[\s\-]+', '-', raw_kind.upper())
     if kind == 'PRECHORUS':
         kind = 'PRE-CHORUS'
     # Store the same canonical kind the engine projects (BAIT -> VERSE, REFF -> CHORUS).
     kind = KIND_ALIASES.get(kind, kind)
-    number = f" {int(m.group(2))}" if m.group(2) and kind in NUMBERED else ""
+    number = f" {int(m.group(3))}" if m.group(3) and kind in NUMBERED else ""
     storage = kind + number
     display = TITLE_CASE[kind] + number
     return storage, display
@@ -100,6 +114,107 @@ def strip_html(content: str) -> tuple[str, int]:
         content = content.replace('<>', '')
     cleaned, tags = HTML_TAG_RE.subn('', content)
     return cleaned, count + tags
+
+
+_CHORD_LOOSE = re.compile(
+    r'^[A-Ga-g](?:#|b)?(?:(?i:m|maj|min|dim|aug|sus|add))?\d*(?:b\d+)?(?:/[A-Ga-g](?:#|b)?)?$'
+)
+_CUE_TOKEN = re.compile(r'^(?:[Vv]\d+|[xX]\d+|\d+[xX]?)$')
+
+
+def _is_strong_chord(token: str) -> bool:
+    """A chord token with a digit, sharp, slash, or a bare uppercase note letter.
+
+    Plain lowercase words that merely start with A-G ("Amin" = A + min) are
+    lyrics, not chords, so they never qualify on their own.
+    """
+    if not _CHORD_LOOSE.match(token):
+        return False
+    return (
+        any(ch.isdigit() for ch in token)
+        or '#' in token
+        or '/' in token
+        or (len(token) == 1 and token.isupper())
+    )
+
+
+def is_junk_line(line: str) -> bool:
+    """Notation/annotation lines that must not be projected as lyrics.
+
+    Headers are never junk (callers test them first). Chords-only lines need at
+    least one strong chord token so real words survive.
+    """
+    s = line.strip()
+    if not s:
+        return False
+    # Punctuation-only scraps (" , . ?) carry no lyric content.
+    if not any(ch.isalnum() for ch in s):
+        return True
+    if s.startswith('[') and s.endswith(']'):
+        return True
+    if _CUE_TOKEN.match(s):
+        return True
+    if re.fullmatch(r'[\d\s\.\|\+\-]+', s) and any(ch.isdigit() for ch in s):
+        return True
+    tokens = s.split()
+    if tokens and all(_CHORD_LOOSE.match(t) for t in tokens) and any(_is_strong_chord(t) for t in tokens):
+        return True
+    return False
+
+
+def _is_storage_header(line: str) -> bool:
+    s = line.strip()
+    return bool(s) and normalize_header(s) is not None and s == normalize_header(s)[0]
+
+
+def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
+    """Apply markers, junk removal, empty-section removal, and the title slide.
+
+    Returns (new_content, counts). Falls back to the untouched content when
+    cleaning would leave a song without any lyric line.
+    """
+    normalized, marker_count = normalize_content(content)
+    stats = {'markers': marker_count, 'junk': 0, 'empty_headers': 0, 'titles': 0}
+
+    lines = normalized.split('\n')
+    kept: list[str] = []
+    for line in lines:
+        if not _is_storage_header(line) and is_junk_line(line):
+            stats['junk'] += 1
+            continue
+        kept.append(line)
+
+    # Drop headers that own no lyric lines (scrape placeholders).
+    out: list[str] = []
+    i = 0
+    while i < len(kept):
+        line = kept[i]
+        if _is_storage_header(line):
+            has_body = False
+            for j in range(i + 1, len(kept)):
+                if _is_storage_header(kept[j]):
+                    break
+                if kept[j].strip():
+                    has_body = True
+                    break
+            if not has_body:
+                stats['empty_headers'] += 1
+                i += 1
+                continue
+        out.append(line)
+        i += 1
+
+    text = '\n'.join(out).strip('\n')
+    if not any(l.strip() and not _is_storage_header(l) for l in text.split('\n')):
+        return content, stats
+
+    first = next((l.strip() for l in text.split('\n') if l.strip()), '')
+    if normalize_header(first) is None or normalize_header(first)[0] != 'BLANK':
+        text = f'BLANK\n{title.strip()}\n\n{text}'
+        stats['titles'] += 1
+    if not text.endswith('\n'):
+        text += '\n'
+    return text, stats
 
 
 def recover_artist(filename: str, title: str, artist: str | None) -> str | None:
@@ -136,13 +251,24 @@ def main() -> int:
     marker_lines = 0
     html_rows = 0
     html_tags = 0
+    junk_lines = 0
+    empty_headers = 0
+    titles_added = 0
 
     for row in cur.execute("SELECT id, filename, title, artist, content FROM songs"):
-        new_content, marker_count = normalize_content(row['content'])
+        new_content, cstats = clean_content(row['content'], row['title'])
         new_content, tag_count = strip_html(new_content)
-        if marker_count or tag_count:
+        changed = (
+            new_content != row['content']
+            or cstats['markers'] or cstats['junk'] or cstats['empty_headers']
+            or cstats['titles'] or tag_count
+        )
+        if changed:
             content_updates.append((new_content, row['id']))
-            marker_lines += marker_count
+            marker_lines += cstats['markers']
+            junk_lines += cstats['junk']
+            empty_headers += cstats['empty_headers']
+            titles_added += cstats['titles']
             if tag_count:
                 html_rows += 1
                 html_tags += tag_count
@@ -151,7 +277,7 @@ def main() -> int:
             artists.append((recovered, row['id']))
 
     print(f"Songs        : {total_before:,}")
-    print(f"Rows content : {len(content_updates):,} ({marker_lines:,} marker lines, {html_tags} HTML tags in {html_rows} rows)")
+    print(f"Rows content : {len(content_updates):,} (markers {marker_lines:,}, junk {junk_lines:,}, empty headers {empty_headers:,}, titles added {titles_added:,}, HTML tags {html_tags} in {html_rows} rows)")
     print(f"Rows artist  : {len(artists):,}")
 
     samples = cur.execute(

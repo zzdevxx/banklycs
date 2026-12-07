@@ -22,9 +22,10 @@ internal class Program
 	}
 
 	// BAIT/REFF are the Indonesian section names used by KJ/NKB/PKJ hymnals.
+	// VERSO/CORO/PUENTE/ESTRIBILLO are the Spanish equivalents in scraped catalogs.
 	// The number is optional and may be glued to the kind ("Verse2").
 	private static readonly Regex HeaderRegex = new Regex(
-		"^(BLANK|INTRO|VERSE|PRE[\\s\\-]*CHORUS|CHORUS|BRIDGE|TAG|INTERLUDE|ENDING|OUTRO|BAIT|REFF)(?:\\s*(\\d+))?$",
+		"^(?:(BLANK|INTRO|VERSE|PRE[\\s\\-]*CHORUS|CHORUS|BRIDGE|TAG|INTERLUDE|ENDING|OUTRO|BAIT|REFF)|(VERSO|CORO|PUENTE|ESTRIBILLO))(?:\\s*(\\d+))?$",
 		RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
 	// Scraped lyrics use many marker shapes: "Chorus:", "[Verse 2]", "(Pre-Chorus)",
@@ -49,14 +50,15 @@ internal class Program
 		Match match = HeaderRegex.Match(s);
 		if (!match.Success) return null;
 
-		string kind = Regex.Replace(match.Groups[1].Value.ToUpperInvariant(), @"[\s\-]+", "-");
+		string kind = Regex.Replace((match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value).ToUpperInvariant(), @"[\s\-]+", "-");
 		if (kind == "PRECHORUS") kind = "PRE-CHORUS";
 		// Store the same canonical kind the engine projects (BAIT -> Verse, REFF -> Chorus).
-		if (kind == "BAIT") kind = "VERSE";
-		else if (kind == "REFF") kind = "CHORUS";
+		if (kind == "BAIT" || kind == "VERSO") kind = "VERSE";
+		else if (kind == "REFF" || kind == "CORO" || kind == "ESTRIBILLO") kind = "CHORUS";
+		else if (kind == "PUENTE") kind = "BRIDGE";
 		// Numbered markers only where the projection template and the color map expect them.
 		bool numbered = kind is "VERSE" or "PRE-CHORUS" or "CHORUS" or "BRIDGE" or "TAG";
-		string suffix = (match.Groups[2].Success && numbered) ? " " + match.Groups[2].Value : "";
+		string suffix = (match.Groups[3].Success && numbered) ? " " + match.Groups[3].Value : "";
 		return kind switch
 		{
 			"BLANK" => "Blank",
@@ -71,6 +73,36 @@ internal class Program
 			"OUTRO" => "Outro",
 			_ => null
 		};
+	}
+
+	// Notation that must never be projected as lyrics. Kept in sync with
+	// database/ingest/normalize_db.py `is_junk_line`; headers are tested first.
+	private static readonly Regex ChordLooseRegex = new Regex(
+		@"^[A-Ga-g](?:#|b)?(?:m|maj|min|dim|aug|sus|add)?\d*(?:b\d+)?(?:/[A-Ga-g](?:#|b)?)?$",
+		RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+	internal static bool IsJunkLyricLine(string line)
+	{
+		string s = line.Trim();
+		if (s.Length == 0) return false;
+		// Punctuation-only scraps (" , . ?) carry no lyric content.
+		if (!s.Any(char.IsLetterOrDigit)) return true;
+		if (s.StartsWith("[") && s.EndsWith("]")) return true;
+		if (Regex.IsMatch(s, @"^(?:[Vv]\d+|[xX]\d+|\d+[xX]?)$")) return true;
+		if (Regex.IsMatch(s, @"^[\d\s\.\|\+\-]+$") && s.Any(char.IsDigit)) return true;
+		string[] tokens = s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+		if (tokens.Length == 0) return false;
+		bool anyStrong = false;
+		foreach (string token in tokens)
+		{
+			if (!ChordLooseRegex.IsMatch(token)) return false;
+			if (token.Any(char.IsDigit) || token.Contains('#') || token.Contains('/')
+				|| (token.Length == 1 && char.IsUpper(token[0])))
+			{
+				anyStrong = true;
+			}
+		}
+		return anyStrong;
 	}
 
 	// ProPresenter keeps its .pro files and Playlists/Library open while it runs.
@@ -955,6 +987,11 @@ internal class Program
 
 	public static List<ParsedGroup> ParseLyricContent(string content)
 	{
+		return ParseLyricContent(content, null);
+	}
+
+	public static List<ParsedGroup> ParseLyricContent(string content, string? titleForBlank)
+	{
 		string[] array = content.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
 		List<ParsedGroup> list = new List<ParsedGroup>();
 		ParsedGroup? parsedGroup = null;
@@ -988,6 +1025,10 @@ internal class Program
 			}
 			else
 			{
+				// Notation (chords, figures, cue tokens, bracket annotations) is skipped,
+				// not projected. It also must not start the implicit first group.
+				if (IsJunkLyricLine(text)) continue;
+
 				// Baris lirik sebelum header pertama tidak boleh dibuang diam-diam:
 				// lampirkan ke group implisit pertama (cara /api/lyrics lama juga
 				// menyimpannya, jadi preview dan compile kini sama-sama tidak lossy).
@@ -1031,12 +1072,23 @@ internal class Program
 		// immediately by another header) must not create an empty slide group.
 		list.RemoveAll(g => g.Slides.Count == 0);
 
+		// Title slide first: scraped catalogs (notably EN and JAWA) often omit the
+		// BLANK title group. Synthesize it from the song name so preview and
+		// compile both start with the title, never with VERSE 1.
+		if (!string.IsNullOrWhiteSpace(titleForBlank)
+			&& (list.Count == 0 || list[0].Name != "Blank"))
+		{
+			var titleGroup = new ParsedGroup { Name = "Blank", RawHeader = "BLANK" };
+			titleGroup.Slides.Add(new List<string> { titleForBlank.Trim() });
+			list.Insert(0, titleGroup);
+		}
+
 		return list;
 	}
 
 	private static List<ParsedGroup> ParseLyricFile(string path)
 	{
-		return ParseLyricContent(File.ReadAllText(path, Encoding.UTF8));
+		return ParseLyricContent(File.ReadAllText(path, Encoding.UTF8), Path.GetFileNameWithoutExtension(path));
 	}
 
 	private static Template.Types.Slide? s_baseSlideTemplate = null;
@@ -1260,7 +1312,7 @@ internal class Program
 			return false;
 		}
 
-		List<ParsedGroup> parsedGroups = ParseLyricContent(lyricContent);
+		List<ParsedGroup> parsedGroups = ParseLyricContent(lyricContent, songName);
 		string dir = Path.GetDirectoryName(targetFile) ?? "";
 		if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
 		{

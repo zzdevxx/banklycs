@@ -1,49 +1,49 @@
-# Banklycs: audit dan rilis 2.8 (8 Desember 2026)
+# Banklycs: audit isi dan rilis 2.9 (8 Desember 2026)
 
-Audit engine, database, dan portal selesai. Rilis 2.8 menyiapkan installer self-contained, katalog yang dinormalisasi, dan angka portal yang cocok dengan aset aktual. Aset rilis 2.7 lama tidak diubah.
+Sidak isi database selesai. Rilis 2.9 membersihkan katalog, memperketat engine, dan menyelaraskan portal. Aset rilis 2.8 tetap ada dan tidak diubah.
 
-## Temuan utama
+## Aturan isi yang ditegakkan
 
-1. Installer publik v2.7 di GitHub berukuran 39.884.985 byte dan framework-dependent: folder hasil instalasi berisi `Banklycs.App.exe` 188.416 byte plus DLL, sehingga butuh .NET 10 Desktop Runtime. Klaim README "self-contained, zero dependency" tidak terpenuhi pada aset itu.
-2. Build lokal 2.7 di `desktop/dist` berbeda dari aset publik (108.889.264 byte, SHA-256 `e51ff4c7...`) walau versinya sama. Angka di portal dan `ECOSYSTEM.md` menunjuk aset publik 39.884.985 byte, sedangkan `verify_release_sync.py` menuntut ukuran build lokal. Akibatnya verifikasi rilis gagal.
-3. Parser engine tidak mengenali marker bagian berhias. `Chorus:`, `[Verse 2]`, `(Pre-Chorus)`, `Verse2`, `TAG 1` dianggap lirik dan ikut tayang. Dampaknya 2.789 lagu, 232 bentuk marker.
-4. `GetGroupColor` tidak mengenali BAIT/REFF, sehingga grup himne berwarna abu-abu.
-5. Pemeriksaan origin CORS memakai `StartsWith`, sehingga `http://localhost.evil.com` diterima.
-6. Endpoint update database tidak memeriksa ukuran unduhan, tidak membatasi URL ke rilis resmi, dan tidak memvalidasi isi SQLite sebelum swap.
-7. Database master memakai `journal_mode=wal` untuk berkas yang dibaca read-only. Setiap pembukaan membuat `banklycs.db-shm` di folder repo.
-8. Tiga ribu tujuh ratus dua puluh lima lagu tidak punya artis. Hanya 11 yang dapat dipulihkan dari nama berkas. Sisanya memang tidak memiliki data artis, jadi tidak diisi dengan tebakan.
+1. Slide pertama selalu slide judul (grup BLANK berisi judul lagu).
+2. Tiap slide berisi maksimal 2 baris lirik (1 baris boleh). Engine memecah bagian yang lebih panjang.
+3. Grup tanpa lirik dibuang, baik di data maupun saat kompilasi.
+4. Baris notasi tidak ditayangkan: anotasi kurung penuh, chord saja, angka saja, token cue (`V1`, `x4`), dan tanda baca sendirian.
+5. Marker Bahasa Spanyol (Verso, Coro, Puente, Estribillo) dan himne (BAIT, REFF) dipetakan ke kind Verse/Chorus/Bridge.
 
-## Perbaikan 2.8
+## Temuan sidak
 
-- Parser: `NormalizeHeader` menerima kurung, titik dua, spasi, dan angka tanpa spasi. BAIT/REFF dipetakan ke Verse/Chorus. Grup tanpa lirik dibuang.
-- Warna grup: BAIT dan REFF kini memakai warna Verse dan Chorus.
-- CORS: origin diurai dengan `Uri` dan host dibandingkan persis (`127.0.0.1`, `localhost`, `::1`). Origin `null` dan host menyerupai loopback ditolak.
-- Update database: URL wajib berada di `https://github.com/zzdevxx/banklycs/releases/download/`, ukuran harus sama dengan manifest, kandidat harus lolos `quick_check` dan berisi lagu, lalu swap atomik dengan rollback bila katalog kosong.
-- Database: `database/ingest/normalize_db.py` menormalkan 28.118 baris marker, 1 tag HTML, 11 artis, lalu `journal_mode=DELETE`, `application_id=BKLY`, `ANALYZE`, `VACUUM`, dan `songs_fts optimize`.
-- Database baru: 54.204 lagu, 109.240.320 byte, SHA-256 `d0c84c929028f5e3673b38bf90f405ac2533763e022330bff15b6bbbc2472f73`, versi `2026-12-07T19:47:33Z`.
-- Installer 2.8: self-contained single-file, `Banklycs-Setup-2.8.0.exe`, 104.896.896 byte, SHA-256 `e9e4cc3d680cece69782b26f3a0c35890722b062442c7933541e3139f31b689d`.
-- `verify_release_sync.py` kini juga memeriksa journal mode, application_id, sinkronisasi FTS, tag HTML, kategori huruf besar, dan marker berhias.
+- 30.959 lagu (EN dan JAWA) tidak punya slide judul; sekarang semuanya dimulai dengan BLANK berisi judul.
+- 33.452 bagian kosong dari header placeholder; sekarang nol.
+- Baris sampah: 1.178 anotasi kurung, 458 baris angka, 76 baris chord, 401 baris tanda baca/cue tambahan pada migrasi kedua.
+- 32 lagu berbahasa Spanyol seluruh liriknya masuk ke slide judul karena Verso/Coro/Puente tidak dikenali; sekarang dinormalisasi.
+- Bagian lagu lazim berisi 4 baris (bait himne). Engine membaginya menjadi slide 2 baris, sehingga aturan maksimal 2 baris per slide selalu terpenuhi saat tayang.
+
+## Perbaikan 2.9
+
+- Engine: sinonim Spanyol dan himne, filter baris sampah, sintesis slide judul bila katalog lama tidak memilikinya, grup kosong dibuang.
+- Database: `database/ingest/normalize_db.py` menormalkan 28.118 baris marker, 678 marker bahasa Spanyol tambahan, 2.786 baris sampah, 30.959 penambahan judul, dan 34.754 penghapusan header kosong pada dua kali jalan; FTS sinkron.
+- Database baru: 54.204 lagu, 110.043.136 byte, SHA-256 `97244659bf83d15f8971d182178f050c1b9c9e2e6aa0a9e97fb82678f1d27740`, versi `2026-12-07T20:35:15Z`.
+- Installer 2.9: self-contained single-file, `Banklycs-Setup-2.9.0.exe`, 104.770.272 byte, SHA-256 `07fa4bb8cbc5abc34e5833ff97fa2f2a500232b687afb558c164f04decdd2990`.
+- `verify_release_sync.py` memeriksa aturan isi tambahan: tidak ada bagian kosong, semua lagu mulai dengan judul, tanpa anotasi kurung, chord, atau baris angka.
 
 ## Bukti verifikasi
 
 - `dotnet build engine/ProEngine.csproj -c Release`: 0 warning, 0 error.
-- `python -m unittest tools.test_normalize_db -v`: 10/10 lulus.
+- `python -m unittest tools.test_normalize_db -v`: 17/17 lulus (termasuk junk dan slide judul).
 - `python -m unittest tools.test_inject_contract -v`: 6/6 lulus.
 - `python -m unittest tools.test_verify_release_sync -v`: 1/1 lulus.
-- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok).
 - `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px.
-- Instal bersih `Banklycs-Setup-2.8.0.exe` lalu jalankan: 54.204 lagu termuat (1,6 s), versi 2.8, marker kanonik.
-- Uji parser langsung: `Kereta Apiku` menampilkan `VERSE`, `CHORUS`, `CHORUS 2`, `ENDING` tanpa kosong.
-- Uji CORS: `http://localhost:1234` 200, `http://127.0.0.1:5050` 200, `http://localhost.evil.com` 403, `https://evil.com` 403, `null` 403.
-- Tidak ada `banklycs.db-shm` atau `banklycs.db-wal` setelah engine membaca database.
+- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok).
+- Instal bersih `Banklycs-Setup-2.9.0.exe` lalu jalankan: 54.204 lagu termuat, versi 2.9, semua lagu mulai dengan slide judul.
 
 ## Rilis
 
-- Tag `v2.8.0` dan GitHub Release `v2.8.0` sudah dibuat dan disalin ke origin, codeberg, dan github. Aset: `Banklycs-Setup-2.8.0.exe` (104.896.896 byte) dan `database_2026-12-07_19-47-33.db` (109.240.320 byte), hash cocok dengan manifest dan `release.js`.
+- Tag `v2.9.0` dan GitHub Release `v2.9.0`, disalin ke origin, codeberg, dan github.
+- Aset: `Banklycs-Setup-2.9.0.exe` (104.770.272 byte) dan `database_2026-12-07_20-35-15.db` (110.043.136 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
-1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v2.8`.
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v2.9`.
 2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 

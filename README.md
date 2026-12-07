@@ -1,4 +1,4 @@
-# Banklycs v2.8
+# Banklycs v2.9
 
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![WPF](https://img.shields.io/badge/WPF-WebView2-0078D7?style=flat-square&logo=windows&logoColor=white)](https://learn.microsoft.com/dotnet/desktop/wpf/)
@@ -25,7 +25,7 @@ Prasyarat mesin pengguna: Windows 10/11 dengan Microsoft Edge WebView2 Evergreen
 - `desktop/`: shell WPF + WebView2 (`Banklycs.App`), ikon, script installer Inno Setup
 - `engine/`: engine C# (.NET 10): HTTP server, katalog SQLite in-memory, kompilasi `.pro` on-demand, auto-inject tema ProPresenter
 - `app/`: UI Studio Console (dark mode ProPresenter 7 style)
-- `database/banklycs.db`: master SQLite 54.204 lagu (104 MiB, single-file)
+- `database/banklycs.db`: master SQLite 54.204 lagu (105 MiB, single-file)
 - `tools/fonts/`: font panggung CMG Sans
 - `tools/verify_release_sync.py`: skrip verifikasi integritas DB, ukuran installer, manifest, dan angka di `banklycs-download`
 
@@ -74,9 +74,10 @@ Dua jalur pembaruan terpisah, keduanya bisa dimatikan/dinyalakan di Settings:
 | Jalur | Versi | Sumber | Mekanisme |
 |---|---|---|---|
 | Aplikasi | `v2.0`, `v2.1`, ... (+0.1) | GitHub Releases `banklycs` | Notifikasi tray + tombol *Periksa Sekarang* di Settings |
-| Database | timestamp UTC (mis. `2026-12-07T19:47:33Z`) | `database/db_manifest.json` di repo master | Unduh + verifikasi SHA-256 + swap atomik + reload katalog, tanpa restart |
+| Database | timestamp UTC (mis. `2026-12-07T20:35:15Z`) | `database/db_manifest.json` di repo master | Unduh + verifikasi SHA-256 + swap atomik + reload katalog, tanpa restart |
 
 - Database murni dari maintainer: tidak dapat diedit dari aplikasi. Perbaikan/custom lagu dilakukan langsung di ProPresenter 7.
+- Aturan slide (dijamin engine saat kompilasi dan pratinjau): slide pertama selalu judul; tiap slide berisi maksimal 2 baris lirik; bagian tanpa lirik dibuang; baris notasi (chord, angka, anotasi kurung) tidak ditayangkan; marker bahasa Spanyol dan himne (Verso/Coro/Puente, BAIT/REFF) dipetakan ke kind Inggris.
 - Proteksi Editan ProPresenter (default ON): file `.pro` yang sudah disunting operator di ProPresenter tidak akan ditimpa saat inject ulang; lagu yang dilewati tetap masuk playlist dan dilaporkan di dialog inject.
 - UUID dokumen bersifat permanen: re-inject memakai ulang UUID dari file lama, atau UUIDv5 deterministik dari nama lagu. Playlist ProPresenter tidak putus walau library dikompilasi ulang.
 - Alur update database untuk maintainer: perbarui `banklycs.db` → jalankan `python database/ingest/normalize_db.py` → perbarui `db_manifest.json` (versi, ukuran, SHA-256) → commit + attach DB ke release dengan nama `database_<YYYY-MM-DD_HH-MM-SS>.db` (stamp UTC, identik dengan field `version`) → klien mendeteksi otomatis. Field `version` tetap ISO UTC agar kompatibel dengan parser engine.

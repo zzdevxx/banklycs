@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "database" / "ingest"))
 
-from normalize_db import normalize_header, normalize_content, strip_html  # noqa: E402
+from normalize_db import clean_content, is_junk_line, normalize_content, normalize_header, strip_html  # noqa: E402
 
 
 class NormalizeHeaderTests(unittest.TestCase):
@@ -78,6 +78,46 @@ class StripHtmlTests(unittest.TestCase):
 
     def test_plain_text_untouched(self) -> None:
         self.assertEqual(strip_html("no tags here")[1], 0)
+
+
+class JunkLineTests(unittest.TestCase):
+    def test_notation_is_junk(self) -> None:
+        for junk in ("[x2]", "[Refrain]", "[]", "G d/f#", "EbM7", "1 5. 1 5 5", "V1", "x4", "5 4 3 .", '"', "?"):
+            self.assertTrue(is_junk_line(junk), junk)
+
+    def test_real_lyrics_are_not_junk(self) -> None:
+        for lyric in ("Amin", "Amazing grace how sweet the sound", "Holy, holy, holy", "I will sing of the mercies", "Chorus of angels"):
+            self.assertFalse(is_junk_line(lyric), lyric)
+
+
+class CleanContentTests(unittest.TestCase):
+    def test_title_slide_prepended_when_missing(self) -> None:
+        cleaned, stats = clean_content("VERSE 1\nline one\n", "My Title")
+        self.assertEqual(stats['titles'], 1)
+        self.assertTrue(cleaned.startswith("BLANK\nMy Title\n"))
+
+    def test_existing_title_slide_kept(self) -> None:
+        original = "BLANK\nMy Title - Artist\n\nVERSE 1\nline one\n"
+        cleaned, stats = clean_content(original, "My Title")
+        self.assertEqual(stats['titles'], 0)
+        self.assertEqual(cleaned, original)
+
+    def test_empty_header_removed(self) -> None:
+        cleaned, stats = clean_content("BLANK\nT\n\nVERSE 4\nCHORUS\nsing\n", "T")
+        self.assertEqual(stats['empty_headers'], 1)
+        self.assertNotIn("VERSE 4", cleaned)
+
+    def test_spanish_headers_normalize(self) -> None:
+        cleaned, stats = clean_content("BLANK\nCancion\n\nVerso 1\nuna linea\n\nCoro\ndos lineas\n\nPuente 1\ntres\n", "Cancion")
+        self.assertIn("VERSE 1", cleaned)
+        self.assertIn("CHORUS", cleaned)
+        self.assertIn("BRIDGE 1", cleaned)
+
+    def test_cleaning_never_empties_a_song(self) -> None:
+        original = "[x2]\nG d/f#\n"
+        _cleaned, stats = clean_content(original, "T")
+        # Falls back to untouched content rather than an empty song.
+        self.assertEqual(original, _cleaned)
 
 
 if __name__ == "__main__":

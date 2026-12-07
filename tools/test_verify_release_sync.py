@@ -23,7 +23,7 @@ class VerifyReleaseSyncTests(unittest.TestCase):
                 connection.execute("CREATE TABLE songs (category TEXT, content TEXT)")
                 connection.executemany(
                     "INSERT INTO songs VALUES (?, ?)",
-                    [("ID", "VERSE 1\nPuji Tuhan")] * 1000,
+                    [("ID", "BLANK\nPuji Tuhan\n\nVERSE 1\nPuji Tuhan")] * 1000,
                 )
                 connection.execute("CREATE TABLE songs_fts (content TEXT)")
                 connection.executemany("INSERT INTO songs_fts VALUES (?)", [("VERSE 1",)] * 1000)
