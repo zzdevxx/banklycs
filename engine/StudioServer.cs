@@ -95,6 +95,8 @@ namespace Banklycs
         private static string ProDir = "";
         private static string AppDir = "";
         private static string? ProPresenterDir = null;
+        private static string? CachedCheckoutAppDataDir = null;
+        private static bool CheckoutAppDataProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
         private const string AppVersion = "2.7";
@@ -151,6 +153,28 @@ namespace Banklycs
             return string.IsNullOrEmpty(res) ? "Presentation" : res;
         }
 
+        private static string? ResolveCheckoutAppDataDir()
+        {
+            if (CheckoutAppDataProbed)
+            {
+                return CachedCheckoutAppDataDir;
+            }
+
+            DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "desktop", "Banklycs.App.csproj")))
+                {
+                    CachedCheckoutAppDataDir = Path.Combine(dir.FullName, ".appdata");
+                    break;
+                }
+                dir = dir.Parent;
+            }
+
+            CheckoutAppDataProbed = true;
+            return CachedCheckoutAppDataDir;
+        }
+
         public static string ResolveAppDataDir()
         {
             string? overridePath = Environment.GetEnvironmentVariable("BANKLYCS_APPDATA_DIR");
@@ -162,6 +186,12 @@ namespace Banklycs
                     throw new ArgumentException("BANKLYCS_APPDATA_DIR must be an absolute path.", nameof(overridePath));
                 }
                 return Path.GetFullPath(candidate);
+            }
+
+            string? checkoutAppData = ResolveCheckoutAppDataDir();
+            if (!string.IsNullOrEmpty(checkoutAppData))
+            {
+                return checkoutAppData;
             }
 
             return Path.Combine(

@@ -51,7 +51,9 @@ Installer per-user tanpa UAC (`%LOCALAPPDATA%\Programs\Banklycs`), shortcut Desk
 
 ## Uji Lokal
 
-Set `BANKLYCS_APPDATA_DIR` ke path absolut untuk memisahkan konfigurasi dan data WebView2 dari `%LOCALAPPDATA%\Banklycs`. Tanpa override, aplikasi tetap memakai folder data lokal pengguna. Helper pengujian membuat folder sementara dan memverifikasi `config_dir` dari `/api/status` sebelum menjalankan permintaan yang mengubah data.
+Saat dijalankan dari checkout proyek (misalnya lewat `desktop\dist\staging\Banklycs.App.exe` atau hasil build source di dalam repo), aplikasi menyimpan konfigurasi, `inject_state.json`, dan profil WebView2 ke `.appdata\` di dalam folder proyek. Saat dijalankan dari instalasi Inno Setup (`%LOCALAPPDATA%\Programs\Banklycs`), data aplikasi disimpan di `%LOCALAPPDATA%\Banklycs`. Lokasi ProPresenter di folder Dokumen/OneDrive tetap terpisah dan tetap diakses untuk membaca serta menginjeksi library, playlist, dan tema.
+
+Set `BANKLYCS_APPDATA_DIR` ke path absolut untuk memisahkan konfigurasi dan data WebView2 ke direktori khusus saat pengujian. Helper pengujian membuat folder sementara dan memverifikasi `config_dir` dari `/api/status` sebelum menjalankan permintaan yang mengubah data.
 
 ## Fitur Shell v2
 
