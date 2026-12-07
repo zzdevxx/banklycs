@@ -13,6 +13,8 @@ AppId={#MyAppID}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+; Clean uninstall: hapus program dan data C yang dipakai build installer.
+; Shortcut sandbox di folder proyek tidak disentuh uninstaller ini.
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
@@ -46,5 +48,23 @@ Name: "desktopicon"; Description: "Buat shortcut di &Desktop"; GroupDescription:
 Filename: "{app}\{#MyAppExeName}"; Description: "Jalankan {#MyAppName} sekarang"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; bersihkan file runtime yang dibuat engine saat dipakai (last_port.txt, dsb.)
-Type: filesandordirs; Name: "{app}\engine"
+Type: filesandordirs; Name: "{app}"
+Type: filesandordirs; Name: "{localappdata}\Banklycs"
+Type: files; Name: "{localappdata}\Banklycs"
+
+; Clean uninstall: aplikasi ditutup paksa sebelum penghapusan folder data.
+[UninstallRun]
+Filename: "taskkill.exe"; Parameters: "/F /IM Banklycs.App.exe"; Flags: runhidden waituntilterminated; RunOnceId: "banklycs-clean-uninstall-taskkill"
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  AppDataDir: String;
+begin
+  if CurUninstallStep <> usPostUninstall then
+    Exit;
+
+  AppDataDir := ExpandConstant('{localappdata}\Banklycs');
+  if DirExists(AppDataDir) then
+    DelTree(AppDataDir, True, True, True);
+end;

@@ -95,8 +95,11 @@ namespace Banklycs
         private static string ProDir = "";
         private static string AppDir = "";
         private static string? ProPresenterDir = null;
+        private static string? CachedCheckoutRoot = null;
         private static string? CachedCheckoutAppDataDir = null;
         private static bool CheckoutAppDataProbed = false;
+        private static string? CachedInstalledRoot = null;
+        private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
         private const string AppVersion = "2.7";
@@ -153,6 +156,59 @@ namespace Banklycs
             return string.IsNullOrEmpty(res) ? "Presentation" : res;
         }
 
+        public static string? ResolveCheckoutRoot()
+        {
+            ResolveCheckoutAppDataDir();
+            return CachedCheckoutRoot;
+        }
+
+        public static string? ResolveInstalledRoot()
+        {
+            if (InstalledRootProbed)
+            {
+                return CachedInstalledRoot;
+            }
+
+            string baseDirectory = AppContext.BaseDirectory;
+            if (File.Exists(Path.Combine(baseDirectory, "database", "banklycs.db")))
+            {
+                CachedInstalledRoot = baseDirectory;
+            }
+
+            InstalledRootProbed = true;
+            return CachedInstalledRoot;
+        }
+
+        public static string LastPortPathFor(string rootPath)
+        {
+            string? installedRoot = ResolveInstalledRoot();
+            if (installedRoot is not null && string.Equals(rootPath, installedRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(ResolveAppDataDir(), "last_port.txt");
+            }
+            return Path.Combine(rootPath, "engine", "last_port.txt");
+        }
+
+        public static string ThemeTemplatePathFor(string rootPath)
+        {
+            string? installedRoot = ResolveInstalledRoot();
+            if (installedRoot is not null && string.Equals(rootPath, installedRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(rootPath, "ThemeTemplate");
+            }
+            return Path.Combine(rootPath, "engine", "ThemeTemplate");
+        }
+
+        public static string FontPathFor(string rootPath)
+        {
+            string? installedRoot = ResolveInstalledRoot();
+            if (installedRoot is not null && string.Equals(rootPath, installedRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(rootPath, "tools", "fonts", "CMGSans-Bold.ttf");
+            }
+            return Path.Combine(rootPath, "tools", "fonts", "CMGSans-Bold.ttf");
+        }
+
         private static string? ResolveCheckoutAppDataDir()
         {
             if (CheckoutAppDataProbed)
@@ -165,6 +221,7 @@ namespace Banklycs
             {
                 if (File.Exists(Path.Combine(dir.FullName, "desktop", "Banklycs.App.csproj")))
                 {
+                    CachedCheckoutRoot = dir.FullName;
                     CachedCheckoutAppDataDir = Path.Combine(dir.FullName, ".appdata");
                     break;
                 }
@@ -363,7 +420,7 @@ namespace Banklycs
             {
                 string banklycsThemeDir = Path.Combine(ProPresenterDir, "Themes", "Banklycs");
                 string banklycsThemeFile = Path.Combine(banklycsThemeDir, "Theme");
-                string srcTemplate = Path.Combine(ProjectRoot, "engine", "ThemeTemplate");
+                string srcTemplate = ThemeTemplatePathFor(ProjectRoot);
 
                 // Bump when engine/ThemeTemplate content changes so existing installs re-inject once.
                 const string ThemeVersion = "2";
@@ -616,9 +673,12 @@ namespace Banklycs
             }
             AppDir = Path.Combine(ProjectRoot, "app");
 
+            ConfigDir = ResolveAppDataDir();
+            Directory.CreateDirectory(ConfigDir);
+
             try
             {
-                string portFile = Path.Combine(ProjectRoot, "engine", "last_port.txt");
+                string portFile = LastPortPathFor(ProjectRoot);
                 if (Directory.Exists(Path.GetDirectoryName(portFile)))
                     File.WriteAllText(portFile, "0");
             }
@@ -627,7 +687,6 @@ namespace Banklycs
             ProPresenterDir = ResolveProPresenterDir();
             EnsureProPresenterBanklycsTheme();
 
-            ConfigDir = ResolveAppDataDir();
             ConfigPath = Path.Combine(ConfigDir, "config.json");
             InjectStatePath = Path.Combine(ConfigDir, "inject_state.json");
             LoadAppConfig();
@@ -660,7 +719,7 @@ namespace Banklycs
                 // Tell the launcher the truth so it does not open a browser at a dead port.
                 try
                 {
-                    File.WriteAllText(Path.Combine(ProjectRoot, "engine", "last_port.txt"), "0");
+                    File.WriteAllText(LastPortPathFor(ProjectRoot), "0");
                 }
                 catch (Exception ex)
                 {
@@ -674,7 +733,7 @@ namespace Banklycs
             // Handshake for scripts / legacy launchers: the port may not be 5050 when occupied.
             try
             {
-                string portFile = Path.Combine(ProjectRoot, "engine", "last_port.txt");
+                string portFile = LastPortPathFor(ProjectRoot);
                 Directory.CreateDirectory(Path.GetDirectoryName(portFile)!);
                 File.WriteAllText(portFile, port.ToString());
             }
@@ -968,7 +1027,7 @@ namespace Banklycs
 
                         if (scannedThemeFiles.Count == 0)
                         {
-                            string localTheme = Path.Combine(ProjectRoot, "engine", "ThemeTemplate");
+                            string localTheme = ThemeTemplatePathFor(ProjectRoot);
                             if (File.Exists(localTheme))
                             {
                                 scannedThemeFiles.Add(localTheme);
@@ -1322,7 +1381,7 @@ namespace Banklycs
 
                     if (rawPath.Equals("/api/font/install", StringComparison.OrdinalIgnoreCase))
                     {
-                        string fontPath = Path.Combine(ProjectRoot, "tools", "fonts", "CMGSans-Bold.ttf");
+                        string fontPath = FontPathFor(ProjectRoot);
                         bool launched = false;
                         if (File.Exists(fontPath))
                         {

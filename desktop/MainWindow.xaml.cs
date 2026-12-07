@@ -28,7 +28,9 @@ public partial class MainWindow : Window
         SetupTrayIcon();
         _ = Task.Run(CheckForUpdateAsync);
 
-        string? root = FindWorkspaceRoot();
+        string? root = Banklycs.StudioServer.ResolveCheckoutRoot()
+            ?? Banklycs.StudioServer.ResolveInstalledRoot()
+            ?? FindWorkspaceRoot();
         if (root is null)
         {
             LoadingText.Text = "Folder database/banklycs.db tidak ditemukan.";
