@@ -39,8 +39,7 @@ Audit engine, database, dan portal selesai. Rilis 2.8 menyiapkan installer self-
 
 ## Rilis
 
-- Tag `v2.8.0` dan GitHub Release `v2.8.0` dibuat, disalin ke origin, codeberg, dan github.
-- Aset: `Banklycs-Setup-2.8.0.exe` (104.896.896 byte) dan `database_2026-12-07_19-47-33.db` (109.240.320 byte), hash cocok dengan manifest dan `release.js`.
+- Tag `v2.8.0` dan GitHub Release `v2.8.0` sudah dibuat dan disalin ke origin, codeberg, dan github. Aset: `Banklycs-Setup-2.8.0.exe` (104.896.896 byte) dan `database_2026-12-07_19-47-33.db` (109.240.320 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
