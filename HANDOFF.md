@@ -19,7 +19,7 @@ Audit engine, database, dan portal selesai. Rilis 2.8 menyiapkan installer self-
 - Warna grup: BAIT dan REFF kini memakai warna Verse dan Chorus.
 - CORS: origin diurai dengan `Uri` dan host dibandingkan persis (`127.0.0.1`, `localhost`, `::1`). Origin `null` dan host menyerupai loopback ditolak.
 - Update database: URL wajib berada di `https://github.com/zzdevxx/banklycs/releases/download/`, ukuran harus sama dengan manifest, kandidat harus lolos `quick_check` dan berisi lagu, lalu swap atomik dengan rollback bila katalog kosong.
-- Database: `database/ingest/normalize_db.py` menormalkan 28.113 baris marker, 1 tag HTML, 11 artis, lalu `journal_mode=DELETE`, `application_id=BKLY`, `ANALYZE`, `VACUUM`, dan `songs_fts optimize`.
+- Database: `database/ingest/normalize_db.py` menormalkan 28.118 baris marker, 1 tag HTML, 11 artis, lalu `journal_mode=DELETE`, `application_id=BKLY`, `ANALYZE`, `VACUUM`, dan `songs_fts optimize`.
 - Database baru: 54.204 lagu, 109.240.320 byte, SHA-256 `d0c84c929028f5e3673b38bf90f405ac2533763e022330bff15b6bbbc2472f73`, versi `2026-12-07T19:47:33Z`.
 - Installer 2.8: self-contained single-file, `Banklycs-Setup-2.8.0.exe`, 104.896.896 byte, SHA-256 `e9e4cc3d680cece69782b26f3a0c35890722b062442c7933541e3139f31b689d`.
 - `verify_release_sync.py` kini juga memeriksa journal mode, application_id, sinkronisasi FTS, tag HTML, kategori huruf besar, dan marker berhias.
@@ -27,19 +27,26 @@ Audit engine, database, dan portal selesai. Rilis 2.8 menyiapkan installer self-
 ## Bukti verifikasi
 
 - `dotnet build engine/ProEngine.csproj -c Release`: 0 warning, 0 error.
+- `python -m unittest tools.test_normalize_db -v`: 10/10 lulus.
 - `python -m unittest tools.test_inject_contract -v`: 6/6 lulus.
 - `python -m unittest tools.test_verify_release_sync -v`: 1/1 lulus.
-- `node --test tests` di `banklycs-download`: 26/26 lulus.
-- Uji parser langsung: `A place called grace` menampilkan `CHORUS` dan `CHORUS 2`; `I Feel Like I'm Falling` menampilkan `VERSE 2`.
+- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok).
+- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px.
+- Instal bersih `Banklycs-Setup-2.8.0.exe` lalu jalankan: 54.204 lagu termuat (1,6 s), versi 2.8, marker kanonik.
+- Uji parser langsung: `Kereta Apiku` menampilkan `VERSE`, `CHORUS`, `CHORUS 2`, `ENDING` tanpa kosong.
 - Uji CORS: `http://localhost:1234` 200, `http://127.0.0.1:5050` 200, `http://localhost.evil.com` 403, `https://evil.com` 403, `null` 403.
 - Tidak ada `banklycs.db-shm` atau `banklycs.db-wal` setelah engine membaca database.
 
-## Langkah rilis yang belum dijalankan
+## Rilis
 
-1. Tag `v2.8` dan unggah `Banklycs-Setup-2.8.0.exe` serta `database_2026-12-07_19-47-33.db` ke GitHub Releases.
-2. Push repo `banklycs` dan `banklycs-download` ke tiga remote.
-3. Deploy portal ke `zzdree.my.id/banklycs/` setelah aset rilis tersedia, karena tautan langsung menunjuk ke aset `v2.8`.
-4. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
+- Tag `v2.8.0` dan GitHub Release `v2.8.0` dibuat, disalin ke origin, codeberg, dan github.
+- Aset: `Banklycs-Setup-2.8.0.exe` (104.896.896 byte) dan `database_2026-12-07_19-47-33.db` (109.240.320 byte), hash cocok dengan manifest dan `release.js`.
+
+## Langkah setelah rilis
+
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v2.8`.
+2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
+3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 
 ## Batas
 
