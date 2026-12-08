@@ -303,6 +303,29 @@ class InjectContractTests(unittest.TestCase):
                     f"{path.name} was rewritten on identical re-inject",
                 )
 
+    def test_inject_writes_rolling_bak_siblings(self) -> None:
+        # Manual rollback without the app: before an inject overwrites a
+        # metadata file or a Banks song, the previous bytes must sit next to
+        # the original as <file>.bak (rename it back to roll back).
+        with isolated_engine() as (base, pro_dir, _config_dir):
+            code, result = self.inject(base, [CATALOG_SONG])
+            self.assertEqual(code, 200, result)
+            library_meta = pro_dir / "Libraries" / "Library"
+            playlist_doc = pro_dir / "Playlists" / "Library"
+            song_pro = pro_dir / "Libraries" / "Banks" / "Ku Berbahagia - KJ 392.pro"
+            expected = {path: path.read_bytes() for path in (library_meta, playlist_doc, song_pro)}
+
+            code_again, result_again = self.inject(base, [CATALOG_SONG])
+            self.assertEqual(code_again, 200, result_again)
+            for path, content in expected.items():
+                bak = path.with_name(path.name + ".bak")
+                self.assertTrue(bak.is_file(), f"Missing rolling backup: {bak}")
+                self.assertEqual(
+                    bak.read_bytes(),
+                    content,
+                    f"{bak} does not hold the pre-inject bytes",
+                )
+
     def test_unknown_song_is_not_fuzzy_matched(self) -> None:
         with isolated_engine() as (base, pro_dir, _config_dir):
             code, result = self.inject(base, [MISSING_SONG])

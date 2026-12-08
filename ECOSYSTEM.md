@@ -25,19 +25,19 @@ Sisi portal: [../banklycs-download/ECOSYSTEM.md](../banklycs-download/ECOSYSTEM.
 
 | Field | Nilai |
 |:---|:---|
-| Versi | `3.4.0` (tag `v3.4`) |
-| Berkas | `desktop/dist/Banklycs-Setup-3.4.0.exe` |
-| Ukuran | 104,77 MB (121.812.435 byte) |
-| SHA-256 | `4e71bbf8ede420cbf60ed2202feae79cbe03f1082e01dced70cb919f36d9a1a7` |
+| Versi | `3.5.0` (tag `v3.5`) |
+| Berkas | `desktop/dist/Banklycs-Setup-3.5.0.exe` |
+| Ukuran | 121,81 MB (121.814.588 byte) |
+| SHA-256 | `8887bab35f36ce31369f07afef16893261c34f5cd419a28a74663ea85b98b575` |
 | Dikonsumsi oleh | `banklycs-download/release.js` (`PROJECTS.banklycs.fallback`) |
 
 ### 2.2 Database lagu
 
 | Field | Nilai |
 |:---|:---|
-| Versi | `2026-12-08T07:14:09Z` (tag `v3.4`) |
+| Versi | `2026-12-08T07:14:09Z` (tag `v3.5`) |
 | Berkas | `database/banklycs.db` |
-| Ukuran | 104,95 MB (146.845.696 byte) |
+| Ukuran | 146,85 MB (146.845.696 byte) |
 | SHA-256 | `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b` |
 | Manifest | `database/db_manifest.json` |
 | Dikonsumsi oleh | `banklycs-download/release.js` (`PROJECTS.banklycs.dbFallback`) |

@@ -102,7 +102,7 @@ namespace Banklycs
         private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
-        private const string AppVersion = "3.4";
+        private const string AppVersion = "3.5";
         private const string AppReleaseApiUrl = "https://api.github.com/repos/zzdevxx/banklycs/releases/latest";
         private const string DbManifestRemoteUrl = "https://raw.githubusercontent.com/zzdevxx/banklycs/master/database/db_manifest.json";
         private static readonly HttpClient UpdateHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -1953,6 +1953,15 @@ namespace Banklycs
                                         }
                                     }
 
+                                    // Rolling .bak next to the library file: when this inject overwrites a
+                                    // .pro that is already in Banks, the previous bytes
+                                    // stay recoverable by renaming the .bak back.
+                                    if (File.Exists(dstFile))
+                                    {
+                                        try { File.Copy(dstFile, dstFile + ".bak", overwrite: true); }
+                                        catch (Exception bakEx) { Console.WriteLine($"[WARN] Gagal membuat .bak {proFileName}: {bakEx.Message}"); }
+                                    }
+
                                     bool compiled = false;
                                     string songTitle = cleanName;
                                     string songContent = "";
@@ -2017,7 +2026,7 @@ namespace Banklycs
                                                 string srcPro = Path.Combine(ProDir, proFileName);
                                                 if (File.Exists(srcPro))
                                                 {
-                                                    File.Copy(srcPro, dstFile, overwrite: true);
+                                                    Program.WriteAllBytesAtomic(dstFile, File.ReadAllBytes(srcPro));
                                                     compiled = true;
                                                 }
                                             }

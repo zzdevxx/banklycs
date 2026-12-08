@@ -24,7 +24,7 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 3.0 menerapka
 - Engine: sinonim Spanyol dan himne, filter baris sampah, sintesis slide judul bila katalog lama tidak memilikinya, grup kosong dibuang.
 - Database: `database/ingest/normalize_db.py` diterapkan ke seluruh tabel dalam dua gelombang, menormalkan sekitar 28.800 baris marker, 2.856 baris sampah, 30.959 penambahan judul, 34.754 penghapusan header kosong, dan 348.470 pemisah blok; FTS sinkron.
 - Database baru: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`, versi `2026-12-08T07:14:09Z`.
-- Installer 3.4: self-contained single-file, `Banklycs-Setup-3.4.0.exe`, 121.812.435 byte, SHA-256 `4e71bbf8ede420cbf60ed2202feae79cbe03f1082e01dced70cb919f36d9a1a7`.
+- Installer: self-contained single-file. Angka rilis terkini ada di bagian Rilis di bawah dan di `ECOSYSTEM.md`.
 - `verify_release_sync.py` memeriksa aturan isi tambahan: tidak ada bagian kosong, semua lagu mulai dengan judul, tanpa anotasi kurung, chord, atau baris angka, dan tidak ada blok lebih dari 2 baris.
 
 ## Perbaikan 3.4
@@ -33,25 +33,29 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 3.0 menerapka
 - Penulisan metadata yang identik dengan isi disk dilewati dan UUID playlist/item deterministik, sehingga inject ulang tidak memicu ProPresenter memuat ulang library atau playlist. Registrasi library mempertahankan semua library lain yang sudah terdaftar secara verbatim.
 - Uji nyata dengan ProPresenter 20.0.0.34: inject saat terbuka menghasilkan playlist dan slide yang benar dan ProPresenter tetap responsif; profil uji dikembalikan dari salinan manual dan hashnya cocok.
 
+## Perbaikan 3.5
+
+- Selain snapshot `BanklycsBackups` dari 3.4, setiap berkas profil yang disentuh inject kini punya salinan bergulir di samping berkas aslinya: `Libraries\Library.bak`, `Libraries\LibraryData.bak`, dan `Playlists\Library.bak`. Sebelum inject menimpa berkas lagu di `Libraries\Banks\*.pro`, versi sebelumnya disimpan sebagai `*.pro.bak`. Rollback manual cukup dengan rename: tutup ProPresenter, rename file `.bak` kembali ke nama aslinya (timpa file yang rusak), lalu buka ProPresenter. Bila berkas aslinya belum ada, `.bak` yang basi ikut dihapus agar tidak membangkitkan data lama.
+- Penyalinan berkas lagu hasil kompilasi ke Banks kini memakai tulis atomik yang sama dengan metadata, bukan salin langsung.
+
 ## Bukti verifikasi
 
-- `dotnet build engine/ProEngine.csproj -c Release`: 0 warning, 0 error.
-- `python -m unittest tools.test_normalize_db -v`: 20/20 lulus (termasuk junk, slide judul, dan chunking).
-- `python -m unittest tools.test_inject_contract -v`: 6/6 lulus.
-- `python -m unittest tools.test_verify_release_sync -v`: 1/1 lulus.
-- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px.
-- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok).
-- Audit penuh 54.204 lagu setelah migrasi: judul hilang 0, bagian kosong 0, baris sampah 0, marker berhias 0, blok lebih dari 2 baris 0.
-- Instal bersih `Banklycs-Setup-3.4.0.exe` lalu jalankan: 54.204 lagu termuat, versi 3.4, semua lagu mulai dengan slide judul.
+- `dotnet build desktop/Banklycs.App.csproj -c Release -r win-x64`: 0 warning, 0 error.
+- `python -m unittest tools.test_normalize_db tools.test_verify_release_sync tools.test_inject_contract`: 35 test lulus, termasuk test kontrak `.bak` bergulir untuk metadata Libraries dan Playlists serta berkas lagu Banks.
+- `python tools/engine_scenarios.py`: 73/73 lulus. Probe adversarial: 39/39 lulus. Skenario database: 24/24 lulus.
+- `python database/ingest/normalize_db.py --dry`: 0 baris berubah (idempoten).
+- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px dengan 0 error konsol pada aplikasi staging 3.5.
+- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok, versi csproj, server, dan iss sama-sama 3.5).
+- Audit penuh lewat gate rilis: judul hilang 0, bagian kosong 0, baris sampah 0, marker berhias 0, blok lebih dari 2 baris 0, bagian selain BLANK yang lebih dari 2 baris 0.
 
 ## Rilis
 
-- Tag `v3.4.0` dan GitHub Release `v3.4.0`, disalin ke origin, codeberg, dan github.
-- Aset: `Banklycs-Setup-3.4.0.exe` (121.812.435 byte) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
+- Tag `v3.5.0` dan GitHub Release `v3.5.0`, disalin ke origin, codeberg, dan github.
+- Aset: `Banklycs-Setup-3.5.0.exe` (121.814.588 byte, SHA-256 `8887bab35f36ce31369f07afef16893261c34f5cd419a28a74663ea85b98b575`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
-1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.4`.
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.5`.
 2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 

@@ -155,6 +155,24 @@ internal class Program
 		}
 	}
 
+	// Rolling sibling backup: <file>.bak always holds the bytes from just
+	// before the last Banklycs write, so recovery is a plain rename in
+	// Explorer, without opening the app. A file that does not exist removes
+	// its stale sibling instead of resurrecting outdated bytes later.
+	private static void RefreshBakSibling(string srcPath)
+	{
+		try
+		{
+			string bak = srcPath + ".bak";
+			if (File.Exists(srcPath)) File.Copy(srcPath, bak, overwrite: true);
+			else if (File.Exists(bak)) File.Delete(bak);
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[WARN] Gagal memperbarui {srcPath}.bak: {ex.Message}");
+		}
+	}
+
 	// Before Banklycs rewrites any ProPresenter metadata file, snapshot the
 	// three files it can touch (Libraries\Library, Libraries\LibraryData,
 	// Playlists\Library) into BanklycsBackups\<timestamp>. The manifest records
@@ -169,6 +187,10 @@ internal class Program
 		{
 			string root = Path.Combine(proPresenterDir, "BanklycsBackups");
 			Directory.CreateDirectory(root);
+			foreach (string rel in new string[3] { "Libraries/Library", "Libraries/LibraryData", "Playlists/Library" })
+			{
+				RefreshBakSibling(Path.Combine(proPresenterDir, rel.Replace('/', Path.DirectorySeparatorChar)));
+			}
 			if (!forceNew)
 			{
 				foreach (string dir in Directory.GetDirectories(root).OrderByDescending(d => d, StringComparer.Ordinal))
