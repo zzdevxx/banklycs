@@ -42,9 +42,10 @@
   --pro-blue-active: #004fb3;
   --pro-blue-solid: #0064d2; /* 5.2:1 contrast ratio with white text */
   --pro-orange: #f38020;
-  --pro-cyan: #32ade6;
+  --pro-blue-soft: #5eb1ff;
   --pro-green: #30d158;
   --pro-red: #ff453a;
+  --pro-red-hover: #d92d20; /* white text on this shade passes WCAG AA at 4.83:1 */
 
   /* ProPresenter Slide Group Colors */
   --pro-grp-verse: #0a84ff;
@@ -152,8 +153,8 @@ body.pro-app {
 
 .pro-search-input {
   width: 100%;
-  height: calc(32px * var(--pro-scale));
-  min-height: 28px;
+  height: calc(38px * var(--pro-scale));
+  min-height: 44px;
   background-color: #1a1a1a;
   border: 1px solid var(--pro-border);
   border-radius: 4px;
@@ -174,6 +175,8 @@ body.pro-app {
 
 .pro-search-clear {
   position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   right: calc(4px * var(--pro-scale));
   background: transparent;
   border: 1px solid transparent;
@@ -181,8 +184,8 @@ body.pro-app {
   color: var(--pro-text-muted);
   font-size: calc(12px * var(--pro-scale));
   cursor: pointer;
-  min-width: 24px;
-  min-height: 24px;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,7 +205,7 @@ body.pro-app {
 }
 
 .pro-search-clear:active {
-  transform: scale(0.9);
+  transform: translateY(-50%) scale(0.9);
 }
 
 /* Category Filter Tabs in Toolbar: one compact segmented group, JAWA at its
@@ -322,6 +325,8 @@ body.pro-app {
   pointer-events: none;
 }
 
+/* Label kapital disengaja: INJECT adalah satu-satunya aksi utama layar ini,
+   kata kerja tunggal khas operator ProPresenter, bukan penekanan kalimat. */
 .pro-btn-primary {
   height: calc(32px * var(--pro-scale));
   min-height: 28px;
@@ -449,8 +454,8 @@ body.pro-app {
   border-radius: 2px;
 }
 
-.pro-badge-cyan {
-  color: var(--pro-cyan);
+.pro-badge-blue {
+  color: var(--pro-blue-soft);
 }
 
 .pro-playlist-name-input {
@@ -494,7 +499,7 @@ body.pro-app {
 }
 
 .pro-playlist-toggle input {
-  accent-color: var(--pro-cyan);
+  accent-color: var(--pro-blue-soft);
   cursor: pointer;
   margin: 0;
 }
@@ -515,9 +520,8 @@ body.pro-app {
 }
 
 .pro-row {
-  height: calc(32px * var(--pro-scale));
-  min-height: 28px;
-  padding: 0 calc(10px * var(--pro-scale));
+  min-height: 48px;
+  padding: calc(2px * var(--pro-scale)) calc(10px * var(--pro-scale));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -597,10 +601,10 @@ body.pro-app {
   color: #ffffff;
   font-size: calc(15px * var(--pro-scale));
   font-weight: 700;
-  width: calc(24px * var(--pro-scale));
-  height: calc(24px * var(--pro-scale));
-  min-width: 24px;
-  min-height: 24px;
+  width: calc(30px * var(--pro-scale));
+  height: calc(30px * var(--pro-scale));
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 4px;
   cursor: pointer;
   display: flex;
@@ -640,9 +644,8 @@ body.pro-app {
 
 /* Playlist Row Item */
 .pro-playlist-row {
-  height: calc(36px * var(--pro-scale));
-  min-height: 32px;
-  padding: 0 calc(10px * var(--pro-scale));
+  min-height: 48px;
+  padding: calc(4px * var(--pro-scale)) calc(10px * var(--pro-scale));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -650,14 +653,10 @@ body.pro-app {
   border-bottom: 1px solid rgba(255, 255, 255, 0.03);
 }
 
-.pro-playlist-row:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-}
-
 .pro-pl-num {
   font-size: calc(11px * var(--pro-scale));
   font-weight: 800;
-  color: var(--pro-cyan);
+  color: var(--pro-blue-soft);
   min-width: calc(22px * var(--pro-scale));
 }
 
@@ -672,10 +671,10 @@ body.pro-app {
   border: 1px solid var(--pro-border-subtle);
   color: var(--pro-text-secondary);
   font-size: calc(10px * var(--pro-scale));
-  width: calc(24px * var(--pro-scale));
-  height: calc(24px * var(--pro-scale));
-  min-width: 24px;
-  min-height: 24px;
+  width: calc(30px * var(--pro-scale));
+  height: calc(30px * var(--pro-scale));
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 3px;
   cursor: pointer;
   display: flex;
@@ -706,9 +705,9 @@ body.pro-app {
 }
 
 .pro-mini-btn-del:hover:not(:disabled) {
-  background-color: var(--pro-red);
+  background-color: var(--pro-red-hover);
   color: #ffffff;
-  border-color: var(--pro-red);
+  border-color: var(--pro-red-hover);
 }
 
 .pro-playlist-footer {
@@ -1275,7 +1274,6 @@ body.pro-app {
   border-radius: 50%;
   background: var(--pro-blue);
   cursor: pointer;
-  box-shadow: 0 0 6px rgba(0, 122, 255, 0.6);
 }
 
 .settings-slider::-moz-range-thumb {
@@ -1290,7 +1288,7 @@ body.pro-app {
 .settings-val-badge {
   font-size: calc(11px * var(--pro-scale));
   font-weight: 800;
-  color: var(--pro-orange);
+  color: var(--pro-blue-soft);
   background-color: #242424;
   padding: 2px calc(8px * var(--pro-scale));
   border-radius: 3px;
@@ -1322,7 +1320,7 @@ body.pro-app {
 .settings-pill-btn {
   background-color: #272727;
   border: 1px solid var(--pro-border);
-  color: var(--pro-orange);
+  color: var(--pro-blue-soft);
   font-size: calc(10px * var(--pro-scale));
   font-weight: 700;
   padding: calc(3px * var(--pro-scale)) calc(9px * var(--pro-scale));
@@ -1333,8 +1331,8 @@ body.pro-app {
 }
 
 .settings-pill-btn:hover {
-  background-color: var(--pro-orange);
-  color: #000000;
+  background-color: var(--pro-blue-solid);
+  color: #ffffff;
 }
 
 .settings-pill-btn:focus-visible {
@@ -1352,8 +1350,8 @@ body.pro-app {
 }
 
 .settings-pill-btn-danger:hover {
-  background-color: var(--pro-red);
-  border-color: var(--pro-red);
+  background-color: var(--pro-red-hover);
+  border-color: var(--pro-red-hover);
   color: #ffffff;
 }
 
@@ -1556,8 +1554,7 @@ body.pro-app {
   height: calc(72px * var(--pro-scale));
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid var(--pro-orange);
-  box-shadow: 0 0 12px rgba(243, 128, 32, 0.35);
+  border: 2px solid var(--pro-border-strong);
   flex-shrink: 0;
 }
 
@@ -1590,7 +1587,7 @@ body.pro-app {
 .about-handle {
   font-size: calc(11px * var(--pro-scale));
   font-weight: 700;
-  color: var(--pro-orange);
+  color: var(--pro-blue-soft);
 }
 
 .about-badge-verified {
@@ -1777,17 +1774,16 @@ body.pro-app {
 /* ---------- Update center: toggles + action rows ---------- */
 
 .settings-pill-btn-accent {
-  background-color: var(--pro-orange);
-  border-color: var(--pro-orange);
-  color: #000000;
+  background-color: var(--pro-blue-solid);
+  border-color: var(--pro-blue-hover);
+  color: #ffffff;
   text-decoration: none;
   display: inline-block;
 }
 
 .settings-pill-btn-accent:hover {
-  filter: brightness(1.1);
-  background-color: var(--pro-orange);
-  color: #000000;
+  background-color: var(--pro-blue-hover);
+  color: #ffffff;
 }
 
 .settings-update-row {
@@ -1837,13 +1833,13 @@ body.pro-app {
 }
 
 .settings-toggle-input:checked + .settings-toggle-ui {
-  background-color: var(--pro-orange);
-  border-color: var(--pro-orange);
+  background-color: var(--pro-blue-solid);
+  border-color: var(--pro-blue-hover);
 }
 
 .settings-toggle-input:checked + .settings-toggle-ui::after {
   left: calc(15px * var(--pro-scale));
-  background-color: #000000;
+  background-color: #ffffff;
 }
 
 .settings-toggle-input:focus-visible + .settings-toggle-ui {
@@ -1854,4 +1850,16 @@ body.pro-app {
 .settings-toggle-text {
   font-size: calc(11px * var(--pro-scale));
   color: var(--pro-text-secondary);
+}
+
+/* Motion is only short state feedback (hover, focus, press). Honor the
+   user setting by removing it entirely when reduced motion is requested. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }

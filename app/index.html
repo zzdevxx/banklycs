@@ -10,6 +10,7 @@
 <body class="pro-app">
   <!-- ProPresenter 7 Native Window Header / Toolbar -->
   <header class="pro-toolbar">
+    <h1 class="sr-only">Banklycs</h1>
     <div class="tb-left">
       <!-- Quick Search Bar directly on the left -->
       <div class="pro-search-box">
@@ -35,7 +36,7 @@
     <div class="tb-center" role="tablist" aria-label="Filter kategori lagu">
       <button class="pro-tab active" data-category="ALL" id="tab-ALL" role="tab" aria-selected="true" aria-controls="library-panel" tabindex="0" title="Semua kategori">ALL</button>
       <button class="pro-tab" data-category="ID" id="tab-ID" role="tab" aria-selected="false" aria-controls="library-panel" tabindex="-1" title="Indonesia">ID</button>
-      <button class="pro-tab" data-category="EN" id="tab-EN" role="tab" aria-selected="false" aria-controls="library-panel" tabindex="-1" title="English">EN</button>
+      <button class="pro-tab" data-category="EN" id="tab-EN" role="tab" aria-selected="false" aria-controls="library-panel" tabindex="-1" title="Inggris">EN</button>
       <button class="pro-tab" data-category="KJ" id="tab-KJ" role="tab" aria-selected="false" aria-controls="library-panel" tabindex="-1">KJ</button>
       <button class="pro-tab" data-category="PKJ" id="tab-PKJ" role="tab" aria-selected="false" aria-controls="library-panel" tabindex="-1">PKJ</button>
       <button class="pro-tab" data-category="NKB" id="tab-NKB" role="tab" aria-selected="false" aria-controls="library-panel" tabindex="-1">NKB</button>
@@ -55,7 +56,7 @@
         <span>Pengaturan</span>
       </button>
 
-      <button id="about-btn" class="pro-btn-ghost" type="button" title="Tentang Creator" aria-label="Tentang Creator">
+      <button id="about-btn" class="pro-btn-ghost" type="button" title="Tentang Pembuat" aria-label="Tentang Pembuat">
         <svg class="pro-btn-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
           <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
         </svg>
@@ -72,13 +73,13 @@
   <main class="pro-workspace">
 
     <!-- LEFT SIDEBAR: Library Master & Playlist Rundown -->
-    <aside class="pro-sidebar" aria-label="ProPresenter Library and Playlist">
+    <aside class="pro-sidebar" aria-label="Library dan Playlist ProPresenter">
 
       <!-- Top Section: Library Master Songs (tabpanel for the category tabs) -->
       <section class="pro-sidebar-section pro-library-section" id="library-panel" role="tabpanel" aria-labelledby="tab-ALL">
         <div class="pro-section-header">
           <div class="pro-section-title-wrap">
-            <svg class="pro-folder-icon" viewBox="0 0 16 16" fill="#f38020" aria-hidden="true" focusable="false">
+            <svg class="pro-folder-icon" viewBox="0 0 16 16" fill="#5eb1ff" aria-hidden="true" focusable="false">
               <path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h4.344A2 2 0 0 1 16 5v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4.34c0-.16.03-.317.086-.462l.454-.008z"/>
             </svg>
             <span class="pro-section-title" id="library-heading">LIBRARY</span>
@@ -100,7 +101,7 @@
       <section class="pro-sidebar-section pro-playlist-section">
         <div class="pro-section-header">
           <div class="pro-section-title-wrap">
-            <svg class="pro-playlist-icon" viewBox="0 0 16 16" fill="#32ade6" aria-hidden="true" focusable="false">
+            <svg class="pro-playlist-icon" viewBox="0 0 16 16" fill="#5eb1ff" aria-hidden="true" focusable="false">
               <path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-11zm0 3a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-11zm0 3a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1h-7zm0 3a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1h-7z"/>
             </svg>
             <label for="playlist-name-input" class="sr-only">Nama playlist</label>
@@ -113,7 +114,7 @@
               spellcheck="false"
             >
           </div>
-          <span class="pro-badge-count pro-badge-cyan" id="rundown-count" aria-live="polite">0</span>
+          <span class="pro-badge-count pro-badge-blue" id="rundown-count" aria-live="polite">0</span>
         </div>
 
         <label class="pro-playlist-toggle" title="Kalau dimatikan, lagu hanya dikompilasi ke library Banks. Playlist tidak dibuat atau diubah.">
@@ -128,10 +129,10 @@
 
         <!-- Playlist Footer Utilities -->
         <div class="pro-playlist-footer">
-          <button id="copy-wa-btn" class="pro-subbtn" type="button" title="Copy Rundown for WhatsApp" aria-label="Salin rundown untuk WhatsApp" disabled aria-disabled="true">
+          <button id="copy-wa-btn" class="pro-subbtn" type="button" title="Salin rundown untuk WhatsApp" aria-label="Salin rundown untuk WhatsApp" disabled aria-disabled="true">
             Salin WA
           </button>
-          <button id="clear-rundown-btn" class="pro-subbtn pro-subbtn-danger" type="button" title="Clear Rundown" aria-label="Kosongkan rundown" disabled aria-disabled="true">
+          <button id="clear-rundown-btn" class="pro-subbtn pro-subbtn-danger" type="button" title="Kosongkan rundown" aria-label="Kosongkan rundown" disabled aria-disabled="true">
             Bersihkan
           </button>
         </div>
@@ -140,7 +141,7 @@
     </aside>
 
     <!-- CENTER & RIGHT: Live Slide Presentation Canvas -->
-    <section class="pro-presentation-area" aria-label="Slide Presentation Canvas">
+    <section class="pro-presentation-area" aria-label="Kanvas presentasi slide">
 
       <!-- Presentation Top Bar -->
       <div class="pro-presentation-header">
@@ -194,14 +195,14 @@
     <div class="modal-window settings-window" role="document">
       <div class="modal-window-header">
         <div class="modal-window-title" id="settings-title">Pengaturan</div>
-        <button id="settings-close-btn" class="modal-window-close" type="button" title="Close (Esc)" aria-label="Tutup settings">✕</button>
+        <button id="settings-close-btn" class="modal-window-close" type="button" title="Tutup (Esc)" aria-label="Tutup Pengaturan">✕</button>
       </div>
 
       <div class="modal-window-body settings-body">
         <!-- Section 1: Skala Tampilan App (Slider + Stepper) -->
         <div class="settings-control-card">
           <div class="settings-row-label">
-            <span class="settings-label-title" id="scale-label">App Scale</span>
+            <span class="settings-label-title" id="scale-label">Skala Aplikasi</span>
             <span id="settings-scale-badge" class="settings-val-badge" aria-live="polite">120%</span>
           </div>
           <div class="settings-scale-stepper">
@@ -214,8 +215,8 @@
         <!-- Section 2: Pengaturan Tema Default & Live Preview -->
         <div class="settings-control-card">
           <div class="settings-row-label">
-            <span class="settings-label-title" id="theme-label">Default Theme (ProPresenter 7)</span>
-            <span class="settings-tag-ok">Auto-Detected</span>
+            <span class="settings-label-title" id="theme-label">Tema Bawaan (ProPresenter 7)</span>
+            <span class="settings-tag-ok">Terdeteksi Otomatis</span>
           </div>
           <div class="settings-select-wrap">
             <select id="settings-theme-select" class="settings-select" aria-labelledby="theme-label">
@@ -260,7 +261,7 @@
               <span class="spec-label">Font Panggung:</span>
               <span id="settings-font-badge" class="settings-tag-ok">✓ CMG Sans + Times New Normal Terpasang</span>
             </div>
-            <button id="install-font-btn" class="settings-pill-btn hidden" type="button" title="Install font CMG Sans ke Windows">Install Font</button>
+            <button id="install-font-btn" class="settings-pill-btn hidden" type="button" title="Pasang font CMG Sans ke Windows">Pasang Font</button>
           </div>
         </div>
 
@@ -278,7 +279,7 @@
             <button id="app-recheck-btn" class="settings-pill-btn" type="button" title="Periksa rilis terbaru di GitHub">Periksa Sekarang</button>
           </div>
           <div id="app-update-result" class="settings-path-box hidden"></div>
-          <a id="app-update-link" class="settings-pill-btn settings-pill-btn-accent hidden" href="https://zzdree.my.id/banklycs/#download" target="_blank" rel="noopener noreferrer">Buka Portal Unduhan</a>
+          <a id="app-update-link" class="settings-pill-btn settings-pill-btn-accent hidden" href="https://zzdree.my.id/banklycs/#download" target="_blank" rel="noopener noreferrer">Buka Portal Unduhan <span aria-hidden="true">↗</span></a>
         </div>
 
         <div class="settings-control-card">
@@ -340,40 +341,40 @@
     <div class="modal-window about-window" role="document">
       <div class="modal-window-header">
         <div class="modal-window-title" id="about-title">Tentang Pembuat &amp; Proyek</div>
-        <button id="about-close-btn" class="modal-window-close" type="button" title="Close (Esc)" aria-label="Tutup about">✕</button>
+        <button id="about-close-btn" class="modal-window-close" type="button" title="Tutup (Esc)" aria-label="Tutup Tentang">✕</button>
       </div>
 
       <div class="modal-window-body about-body">
         <div class="about-hero-card">
           <div class="about-photo-wrap">
-            <img src="author.jpg" alt="Foto Andreas Restuawanta Christwara" class="about-photo">
+            <img src="author.jpg" alt="Foto Andreas Restuawanta Christwara" class="about-photo" width="72" height="72">
           </div>
           <div class="about-details">
             <h3 class="about-name">Andreas Restuawanta Christwara</h3>
             <div class="about-handle-row">
               <span class="about-handle">@zzdevxx</span>
-              <span class="about-badge-verified">Creator & Maintainer</span>
+              <span class="about-badge-verified">Pembuat &amp; Pemelihara</span>
             </div>
-            <p class="about-role">Creator, Lead Architect & Maintainer of Banklycs</p>
+            <p class="about-role">Pembuat, arsitek utama, dan pemelihara Banklycs</p>
           </div>
         </div>
 
         <div class="about-stats-grid">
           <div class="about-stat-item">
             <span class="stat-num" id="about-stat-songs">-</span>
-            <span class="stat-name">Master Songs</span>
+            <span class="stat-name">Total Lagu</span>
           </div>
           <div class="about-stat-item">
             <span class="stat-num" id="about-stat-db">-</span>
-            <span class="stat-name">Single SQLite DB</span>
+            <span class="stat-name">Ukuran Database</span>
           </div>
           <div class="about-stat-item">
-            <span class="stat-num">&lt; 1 ms</span>
-            <span class="stat-name">Protobuf Compiler</span>
+            <span class="stat-num">10</span>
+            <span class="stat-name">Kategori Lagu</span>
           </div>
           <div class="about-stat-item">
             <span class="stat-num">Pro7</span>
-            <span class="stat-name">Native Injector</span>
+            <span class="stat-name">Target Presentasi</span>
           </div>
         </div>
 
@@ -391,7 +392,7 @@
         </div>
 
         <div class="about-license-note">
-          MIT License © 2026 Andreas Restuawanta Christwara (@zzdevxx). Non-commercial ecclesiastical worship presentation tool.
+          MIT License © 2026 Andreas Restuawanta Christwara (@zzdevxx). Alat presentasi ibadah nonkomersial.
         </div>
       </div>
 

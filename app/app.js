@@ -369,7 +369,7 @@
   // Load Songs with Smart Number Search
   async function loadSongs() {
     let q = searchInput.value.trim();
-    songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Searching Library...</p></div>';
+    songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Mencari di Library...</p></div>';
 
     // Auto-prefix number searches if inside a specific hymnal category
     if (/^\d+$/.test(q) && state.activeCategory !== 'ALL' && state.activeCategory !== 'ID' && state.activeCategory !== 'EN') {
@@ -399,7 +399,7 @@
       resetSelection();
       renderSongListInitial();
     } catch {
-      songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Gagal memuat lagu</p></div>';
+      songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Gagal memuat lagu. Coba kategori lain, atau muat ulang aplikasi.</p></div>';
     }
   }
 
@@ -420,7 +420,7 @@
     state.renderedCount = 0;
 
     if (!state.currentResults.length) {
-      songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Tidak ada lagu yang cocok di Library</p></div>';
+      songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Tidak ada lagu yang cocok. Coba kata kunci lain atau bersihkan kolom pencarian.</p></div>';
       return;
     }
 
@@ -451,7 +451,7 @@
         </div>
         <div class="pro-row-right">
           <span class="pro-tag-mini">${escapeHtml(song.category)}</span>
-          <button class="pro-row-add-btn" type="button" title="Add to Playlist" aria-label="Tambahkan ${escapeHtml(song.title)} ke playlist">+</button>
+          <button class="pro-row-add-btn" type="button" title="Tambah ke Playlist" aria-label="Tambahkan ${escapeHtml(song.title)} ke playlist">+</button>
         </div>
       `;
 
@@ -522,7 +522,7 @@
       renderSlideGrid(data);
     } catch {
       if (seq !== state.lyricsSeq) return;
-      inspectorContentEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Gagal memuat slide presentasi</p></div>';
+      inspectorContentEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Gagal memuat slide. Pilih lagu lain, atau periksa isi lagu langsung di ProPresenter.</p></div>';
     }
   }
 
@@ -672,7 +672,7 @@
     setRundownActionState(state.rundown.length > 0);
 
     if (!state.rundown.length) {
-      rundownListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Playlist kosong</p></div>';
+      rundownListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Playlist kosong. Pilih lagu dari Library, lalu tekan Tambah ke Playlist.</p></div>';
       return;
     }
 
@@ -689,9 +689,9 @@
           <span class="pro-row-artist">${escapeHtml(item.artist || item.category)}</span>
         </div>
         <div class="pro-pl-controls">
-          <button class="pro-mini-btn btn-up" type="button" title="Move Up" aria-label="Naikkan ${escapeHtml(item.title)}" ${idx === 0 ? 'disabled aria-disabled="true"' : ''}>▲</button>
-          <button class="pro-mini-btn btn-down" type="button" title="Move Down" aria-label="Turunkan ${escapeHtml(item.title)}" ${idx === state.rundown.length - 1 ? 'disabled aria-disabled="true"' : ''}>▼</button>
-          <button class="pro-mini-btn pro-mini-btn-del btn-del" type="button" title="Remove" aria-label="Hapus ${escapeHtml(item.title)} dari rundown">✕</button>
+          <button class="pro-mini-btn btn-up" type="button" title="Naikkan" aria-label="Naikkan ${escapeHtml(item.title)}" ${idx === 0 ? 'disabled aria-disabled="true"' : ''}>▲</button>
+          <button class="pro-mini-btn btn-down" type="button" title="Turunkan" aria-label="Turunkan ${escapeHtml(item.title)}" ${idx === state.rundown.length - 1 ? 'disabled aria-disabled="true"' : ''}>▼</button>
+          <button class="pro-mini-btn pro-mini-btn-del btn-del" type="button" title="Hapus" aria-label="Hapus ${escapeHtml(item.title)} dari rundown">✕</button>
         </div>
       `;
 
@@ -778,7 +778,7 @@
     const playlistName = createPlaylist ? (playlistNameInput.value.trim() || 'Sunday Service') : '';
 
     injectBtn.disabled = true;
-    injectBtn.innerHTML = '<span>Compiling...</span>';
+    injectBtn.innerHTML = '<span>Mengompilasi...</span>';
 
     const songFileNames = state.rundown.map(s => s.pro);
 

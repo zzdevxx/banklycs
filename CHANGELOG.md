@@ -2,6 +2,25 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.9.0] - 2026-12-09
+
+### Audit Antislop UI
+
+- Seluruh 13 temuan audit antislop (`anti-slop/audit-001-2026-12-09.md`) diperbaiki, dengan laporan tindak lanjut di `anti-slop/audit-001-tindaklanjut.md`.
+- Kontras: hover merah bahaya (tombol hapus rundown dan tombol Bersihkan Banks) kini memakai `#d92d20`, putih di atasnya terukur 4,83:1 dan lulus AA, sebelumnya `#ff453a` hanya 3,41:1.
+- Target sentuh: tombol mini rundown, tombol tambah pada baris lagu, dan tombol bersih pencarian kini minimum 44px, baris lagu dan playlist minimum 48px.
+- Teks: sisa bahasa Inggris diterjemahkan ke Bahasa Indonesia (tooltip baris lagu dan rundown, `Mencari di Library...`, `Mengompilasi...`, `Skala Aplikasi`, `Tema Bawaan`, `Pasang Font`, `Terdeteksi Otomatis`, label statistik Tentang). Klaim performa tanpa pengukuran `< 1 ms` pada dialog Tentang dihapus; statistik kini angka nyata dari status engine (total lagu dan ukuran database) ditambah fakta statis 10 kategori dan target Pro7.
+- Semantik: ditambahkan h1 khusus pembaca layar.
+- Visual: glow dekoratif pada thumb slider dan foto penulis dihapus. Aksen chrome disatukan ke biru (sian lama diganti biru lembut `#5eb1ff`, terukur 6,81:1 untuk teks kecil); oranye kini hanya untuk badge kategori aktif dan status peringatan. Panah keluar konsisten pada semua tautan eksternal, hover baris playlist yang tidak bisa diklik dihapus, foto penulis mendapat atribut dimensi, dan `prefers-reduced-motion` kini dihormati.
+- Alasan label `INJECT` yang kapital dicatat di komentar CSS, dan arah desain aplikasi (identitas, palet, dial) dicatat di `DESIGN.md` baru.
+- Database tidak berubah dari 3.8: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`. Manifest hanya memperbarui tag unduhan ke `v3.9.0`.
+- Installer 3.9.0: 121.834.722 byte, SHA-256 `977ffb0ca3970d28b953c29734449801cad89473f9eeec188d9f49208e87125d`.
+
+### Tes
+
+- `verify_app_e2e.py` lulus pada aplikasi 3.9 (Playwright 1000/1280/1366/1440px, 0 error konsol), termasuk screenshot manual 1920px untuk layar utama, Pengaturan, dan Tentang.
+- Pengukuran kontras ulang memakai skrip resmi skill antislop-human untuk pasangan warna yang berubah.
+
 ## [3.8.0] - 2026-12-08
 
 ### Playlist
