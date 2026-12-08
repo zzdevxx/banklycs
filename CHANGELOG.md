@@ -9,8 +9,9 @@ Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a
 - Selain snapshot `BanklycsBackups` dari 3.4, setiap berkas profil yang disentuh inject kini punya salinan bergulir di samping berkas aslinya: `Libraries\Library.bak`, `Libraries\LibraryData.bak`, dan `Playlists\Library.bak`. Sebelum inject menimpa berkas lagu di `Libraries\Banks` (`*.pro`), versi sebelumnya disimpan sebagai `*.pro.bak`.
 - Rollback manual tanpa membuka aplikasi: tutup ProPresenter, rename file `.bak` kembali ke nama aslinya, lalu buka ProPresenter. Bila berkas aslinya tidak ada, `.bak` yang basi ikut dihapus agar data lama tidak bangkit lagi.
 - Penyalinan berkas lagu hasil kompilasi ke Banks kini memakai tulis atomik yang sama dengan metadata.
+- URL database pada `db_manifest.json` dan tautan portal kini memakai tag rilis penuh `v3.5.0`. Bentuk lama `v3.5` semacam itu membalas 404 di GitHub.
 - Database tidak berubah dari 3.4: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`.
-- Installer 3.5.0: 121.814.588 byte, SHA-256 `8887bab35f36ce31369f07afef16893261c34f5cd419a28a74663ea85b98b575`.
+- Installer 3.5.0: 121.814.428 byte, SHA-256 `dbc95d7ef2160ee24a5d6c52fe242c88a86c81e3cace244028405e245037404c`.
 
 ### Tes
 

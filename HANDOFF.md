@@ -51,11 +51,11 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 3.0 menerapka
 ## Rilis
 
 - Tag `v3.5.0` dan GitHub Release `v3.5.0`, disalin ke origin, codeberg, dan github.
-- Aset: `Banklycs-Setup-3.5.0.exe` (121.814.588 byte, SHA-256 `8887bab35f36ce31369f07afef16893261c34f5cd419a28a74663ea85b98b575`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
+- Aset: `Banklycs-Setup-3.5.0.exe` (121.814.428 byte, SHA-256 `dbc95d7ef2160ee24a5d6c52fe242c88a86c81e3cace244028405e245037404c`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
-1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.5`.
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.5.0`.
 2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 
