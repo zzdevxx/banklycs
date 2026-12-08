@@ -56,7 +56,7 @@
 
   /* Proportional Scaled Layout Metrics */
   --toolbar-height: calc(52px * var(--pro-scale));
-  --sidebar-width: clamp(280px, calc(380px * var(--pro-scale)), 460px);
+  --sidebar-width: clamp(270px, calc(340px * var(--pro-scale)), 420px);
   --font-base: calc(13px * var(--pro-scale));
   --font-sm: calc(11px * var(--pro-scale));
   --font-title: calc(14px * var(--pro-scale));
@@ -119,18 +119,18 @@ body.pro-app {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 calc(12px * var(--pro-scale));
-  gap: calc(10px * var(--pro-scale));
+  padding: 0 calc(10px * var(--pro-scale));
+  gap: calc(8px * var(--pro-scale));
   flex-shrink: 0;
 }
 
 .tb-left {
   width: var(--sidebar-width);
-  min-width: 240px;
+  min-width: 190px;
   max-width: var(--sidebar-width);
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  flex: 0 1 var(--sidebar-width);
 }
 
 /* Integrated Toolbar Search Box */
@@ -205,11 +205,13 @@ body.pro-app {
   transform: scale(0.9);
 }
 
-/* Category Filter Tabs in Toolbar */
+/* Category Filter Tabs in Toolbar: one compact segmented group, JAWA at its
+   right end. It never wraps to a second row; at very narrow widths it
+   scrolls horizontally inside its own box with a visible thin scrollbar. */
 .tb-center {
   display: flex;
   align-items: center;
-  justify-content: safe center;
+  justify-content: flex-start;
   min-width: 0;
   max-width: 100%;
   margin: 0 auto;
@@ -219,8 +221,9 @@ body.pro-app {
   border-radius: 4px;
   border: 1px solid var(--pro-border-subtle);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
 }
 
 .tb-center::-webkit-scrollbar {
@@ -231,13 +234,15 @@ body.pro-app {
   background: transparent;
   border: 1px solid transparent;
   color: var(--pro-text-secondary);
-  font-size: calc(11px * var(--pro-scale));
+  font-size: calc(10.5px * var(--pro-scale));
   font-weight: 600;
-  padding: calc(4px * var(--pro-scale)) calc(9px * var(--pro-scale));
+  letter-spacing: 0.02em;
+  padding: calc(4px * var(--pro-scale)) calc(7px * var(--pro-scale));
   min-height: 26px;
   border-radius: 3px;
   cursor: pointer;
   white-space: nowrap;
+  flex: 0 0 auto;
   transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
 }
 
@@ -337,7 +342,6 @@ body.pro-app {
 
 .pro-btn-primary:hover:not(:disabled) {
   background-color: var(--pro-blue-hover);
-  box-shadow: 0 0 8px rgba(0, 100, 210, 0.45);
 }
 
 .pro-btn-primary:focus-visible {
@@ -560,6 +564,9 @@ body.pro-app {
   background-color: #262626;
   padding: 1px calc(5px * var(--pro-scale));
   border-radius: 2px;
+  min-width: calc(36px * var(--pro-scale));
+  text-align: center;
+  box-sizing: border-box;
 }
 
 .pro-row-add-btn {
@@ -585,7 +592,6 @@ body.pro-app {
   background-color: var(--pro-blue);
   border-color: var(--pro-blue);
   color: #ffffff;
-  box-shadow: 0 0 8px rgba(0, 122, 255, 0.45);
 }
 
 .pro-row-add-btn:focus-visible {
@@ -835,7 +841,7 @@ body.pro-app {
   padding: calc(16px * var(--pro-scale));
   padding-bottom: calc(28px * var(--pro-scale));
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--slide-min-width), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--slide-min-width), 100%), 1fr));
   grid-auto-rows: max-content;
   gap: calc(14px * var(--pro-scale));
   align-content: start;
@@ -848,7 +854,10 @@ body.pro-app {
   background-color: var(--pro-slide-bg);
   border: 1px solid var(--pro-border);
   border-radius: 4px;
-  padding: calc(14px * var(--pro-scale)) calc(16px * var(--pro-scale));
+  /* Bottom padding clears the absolute badge strip so centered slide text
+     never slides underneath it. */
+  padding: calc(14px * var(--pro-scale)) calc(16px * var(--pro-scale))
+    calc((14px + 22px) * var(--pro-scale)) calc(16px * var(--pro-scale));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1351,9 +1360,13 @@ body.pro-app {
   outline-offset: 1px;
 }
 
-/* 16:9 Live Slide Canvas Preview inside Settings */
+/* 16:9 Live Slide Canvas Preview inside Settings. Centered at reduced width
+   so the card below (backup, updates) stays reachable without deep scrolling. */
 .settings-preview-wrap {
   margin-top: calc(2px * var(--pro-scale));
+  width: 64%;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .settings-slide-preview {
@@ -1690,8 +1703,8 @@ body.pro-app {
 
 /* Scrollbars */
 ::-webkit-scrollbar {
-  width: calc(7px * var(--pro-scale));
-  height: calc(7px * var(--pro-scale));
+  width: clamp(8px, calc(7px * var(--pro-scale)), 10px);
+  height: clamp(8px, calc(7px * var(--pro-scale)), 10px);
 }
 
 ::-webkit-scrollbar-track {
@@ -1707,26 +1720,35 @@ body.pro-app {
   background: #505050;
 }
 
-/* Responsive fallbacks for narrow viewports */
-@media (max-width: 1320px) {
-  .pro-toolbar {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 6px 12px;
-    gap: 6px 10px;
+/* Responsive fallbacks for narrow viewports. The toolbar stays on one row:
+   first the ghost buttons drop their text labels (icons keep title and
+   aria-label), then the search box shrinks, and only before that does the
+   category strip scroll horizontally inside its own box. All 11 category
+   tabs, JAWA included, must stay visible or reachable at 1024px and up. */
+@media (max-width: 1240px) {
+  .tb-right .pro-btn-ghost {
+    padding: 0 calc(7px * var(--pro-scale));
+  }
+  .tb-right .pro-btn-ghost span {
+    display: none;
+  }
+  .pro-tab {
+    font-size: calc(10px * var(--pro-scale));
+    padding: calc(4px * var(--pro-scale)) calc(5.5px * var(--pro-scale));
+  }
+}
+
+@media (max-width: 1120px) {
+  .tb-center {
+    scrollbar-width: thin;
+  }
+  .tb-center::-webkit-scrollbar {
+    display: block;
+    height: 4px;
   }
   .tb-left {
-    flex: 1 1 280px;
-    max-width: 420px;
-  }
-  .tb-center {
-    order: 3;
-    flex: 1 0 100%;
-    width: 100%;
-    justify-content: safe center;
-  }
-  .tb-right {
-    margin-left: auto;
+    flex-basis: 250px;
+    min-width: 160px;
   }
 }
 
@@ -1809,5 +1831,5 @@ body.pro-app {
 
 .settings-toggle-text {
   font-size: calc(11px * var(--pro-scale));
-  color: var(--pro-text);
+  color: var(--pro-text-secondary);
 }

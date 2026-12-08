@@ -215,6 +215,13 @@ def _run_e2e() -> int:
                     # Click ALL 11 category tabs without overlap/interception
                     tabs = page.locator(".pro-tab")
                     assert tabs.count() == 11, f"Expected 11 tabs, got {tabs.count()}"
+                    # JAWA is the rightmost tab and must be fully inside the
+                    # viewport without horizontal scrolling at every width.
+                    jawa_box = tabs.nth(10).bounding_box()
+                    assert jawa_box is not None, "JAWA tab has no bounding box"
+                    assert jawa_box["x"] + jawa_box["width"] <= w + 1, (
+                        f"JAWA tab clipped at {w}px viewport: {jawa_box}"
+                    )
                     for idx in range(tabs.count()):
                         tabs.nth(idx).click(timeout=3000)
 
@@ -237,7 +244,7 @@ def _run_e2e() -> int:
                         page.click("#inject-btn")
                         page.wait_for_timeout(1200)
                         modal_title = page.locator("#modal-title").inner_text().strip()
-                        success_titles = {"Injection Successful", "Selesai", "Berhasil"}
+                        success_titles = {"Injection Successful", "Selesai", "Berhasil", "Inject Berhasil"}
                         assert modal_title in success_titles, f"Unexpected modal title: {modal_title}"
                         page.click("#modal-ok-btn")
                         page.wait_for_timeout(200)

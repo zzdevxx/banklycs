@@ -99,6 +99,7 @@
     } catch {
       // Storage unavailable (private mode); the in-memory scale still applies.
     }
+    requestAnimationFrame(fitSlideTexts);
   }
 
   function syncStepperBounds() {
@@ -119,7 +120,7 @@
     if (curIdx === -1) curIdx = SCALE_STEPS.length - 1;
     const nextIdx = Math.min(SCALE_STEPS.length - 1, Math.max(0, curIdx + direction));
     applyScale(SCALE_STEPS[nextIdx]);
-    showToast(`Display Scale: ${Math.round(SCALE_STEPS[nextIdx] * 100)}%`);
+    showToast(`Skala tampilan: ${Math.round(SCALE_STEPS[nextIdx] * 100)}%`);
   }
 
   // Group Color Mapping helper
@@ -390,9 +391,9 @@
     addToRundownBtn.disabled = true;
     addToRundownBtn.setAttribute('aria-disabled', 'true');
     inspectorCategoryEl.textContent = 'READY';
-    inspectorTitleEl.textContent = 'Select a song from Library';
+    inspectorTitleEl.textContent = 'Pilih lagu dari Library';
     inspectorArtistEl.textContent = '';
-    inspectorContentEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-main-text">No Presentation Selected</p><p class="empty-sub-text">Pilih lagu dari Library di sebelah kiri untuk melihat slide.</p></div>';
+    inspectorContentEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-main-text">Belum ada lagu dipilih</p><p class="empty-sub-text">Pilih lagu dari Library di sebelah kiri untuk melihat slide.</p></div>';
   }
 
   function renderSongListInitial() {
@@ -401,7 +402,7 @@
     state.renderedCount = 0;
 
     if (!state.currentResults.length) {
-      songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">No matching songs in Library</p></div>';
+      songListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Tidak ada lagu yang cocok di Library</p></div>';
       return;
     }
 
@@ -491,8 +492,8 @@
 
     inspectorCategoryEl.textContent = song.category || 'PRO';
     inspectorTitleEl.textContent = song.title;
-    inspectorArtistEl.textContent = song.artist ? `by ${song.artist}` : '';
-    inspectorContentEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Loading slides...</p></div>';
+    inspectorArtistEl.textContent = song.artist ? `oleh ${song.artist}` : '';
+    inspectorContentEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Memuat slide...</p></div>';
 
     const seq = ++state.lyricsSeq;
     try {
@@ -584,6 +585,38 @@
     });
 
     inspectorContentEl.appendChild(fragment);
+    requestAnimationFrame(fitSlideTexts);
+  }
+
+  // The clear-search button only exists while there is text to clear.
+  function syncClearSearchBtn() {
+    if (clearSearchBtn && searchInput) {
+      clearSearchBtn.classList.toggle('hidden', searchInput.value === '');
+    }
+  }
+
+  // Shrink slide text until it fits its 16:9 card, mirroring ProPresenter's
+  // own text auto-fit. Long single-line verses (some catalog lines run past
+  // 600 characters) otherwise wrap straight out of the card and paint over
+  // the badge strip. Runs after render, on resize, and on scale changes.
+  function fitSlideTexts() {
+    if (!inspectorContentEl) return;
+    inspectorContentEl.querySelectorAll('.pro-slide-card').forEach((card) => {
+      const wrap = card.querySelector('.pro-slide-text');
+      if (!wrap) return;
+      wrap.style.fontSize = '';
+      const strip = card.querySelector('.pro-slide-strip');
+      const cs = getComputedStyle(card);
+      const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const avail = card.clientHeight - padV - (strip ? strip.offsetHeight : 0);
+      if (avail <= 0) return;
+      for (let i = 0; i < 3; i++) {
+        const h = wrap.offsetHeight;
+        if (!h || h <= avail) break;
+        const fs = parseFloat(getComputedStyle(wrap).fontSize) || 16;
+        wrap.style.fontSize = `${Math.max(6, fs * (avail / h) * 0.98)}px`;
+      }
+    });
   }
 
   // Rundown Playlist Management
@@ -600,7 +633,7 @@
 
     renderRundown();
     savePreferences();
-    showToast(`Added: ${song.title}`);
+    showToast(`Ditambahkan: ${song.title}`);
 
     setTimeout(() => {
       rundownListEl.scrollTop = rundownListEl.scrollHeight;
@@ -674,7 +707,7 @@
   // Copy for WhatsApp
   function copyRundownForWhatsApp() {
     if (!state.rundown.length) {
-      showToast('Playlist is empty');
+      showToast('Playlist masih kosong');
       return;
     }
 
@@ -696,7 +729,7 @@
     const text = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
-        showToast('Rundown copied to clipboard for WhatsApp');
+        showToast('Rundown tersalin untuk WhatsApp');
       }).catch(() => fallbackCopy(text));
     } else {
       fallbackCopy(text);
@@ -713,9 +746,9 @@
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('Rundown copied to clipboard');
+      showToast('Rundown tersalin');
     } catch {
-      showToast('Failed to copy');
+      showToast('Gagal menyalin');
     }
     document.body.removeChild(ta);
   }
@@ -758,19 +791,19 @@
             </div>`
           : '';
         showModal(
-          'Injection Successful',
+          'Inject Berhasil',
           `
             <div class="modal-status modal-status-ok">
-              ✓ Playlist '${escapeHtml(data.playlist)}' injected into ProPresenter 7
+              ✓ Playlist '${escapeHtml(data.playlist)}' ter-inject ke ProPresenter 7
             </div>
             <div class="modal-detail-box">
-              <p><strong>Songs in Playlist:</strong> ${data.songs_count} songs</p>
-              <p><strong>Compiled to Banks:</strong> ${compiledCount} presentations</p>
-              ${skipped.length ? `<p><strong>Protected (skipped):</strong> ${skipped.length}</p>` : ''}
+              <p><strong>Lagu dalam Playlist:</strong> ${data.songs_count} lagu</p>
+              <p><strong>Terkompilasi ke Banks:</strong> ${compiledCount} presentasi</p>
+              ${skipped.length ? `<p><strong>Terlindungi (dilewati):</strong> ${skipped.length}</p>` : ''}
             </div>
             ${skippedBox}
             <div class="modal-note">
-              Open <strong>ProPresenter 7</strong>. The playlist is active under Library Playlists and ready for live presentation immediately without restart.
+              Buka <strong>ProPresenter 7</strong>. Playlist aktif di Library Playlists dan siap ditayangkan langsung tanpa restart.
             </div>
           `
         );
@@ -784,24 +817,24 @@
             </div>`
           : '';
         showModal(
-          compiledCount > 0 ? 'Injection Partial' : 'Injection Failed',
+          compiledCount > 0 ? 'Inject Sebagian' : 'Inject Gagal',
           `
             <div class="modal-status ${compiledCount > 0 ? 'modal-status-warn' : 'modal-status-error'}">
-              ${compiledCount > 0 ? '⚠' : '✕'} Playlist '${escapeHtml(data.playlist || playlistName)}' ${compiledCount > 0 ? 'partially injected' : 'failed'}
+              ${compiledCount > 0 ? '⚠' : '✕'} Playlist '${escapeHtml(data.playlist || playlistName)}' ${compiledCount > 0 ? 'ter-inject sebagian' : 'gagal di-inject'}
             </div>
             <div class="modal-detail-box">
-              <p><strong>Requested:</strong> ${data.songs_count || songFileNames.length} songs</p>
-              <p><strong>Compiled to Banks:</strong> ${compiledCount}</p>
+              <p><strong>Diminta:</strong> ${data.songs_count || songFileNames.length} lagu</p>
+              <p><strong>Terkompilasi ke Banks:</strong> ${compiledCount}</p>
             </div>
             ${missingList}
             <div class="modal-note">
-              ${escapeHtml(data.error || data.engine_output || 'Compiler error')}
+              ${escapeHtml(data.error || data.engine_output || 'Error kompilasi')}
             </div>
           `
         );
       }
     } catch {
-      showModal('Connection Error', `<div class="modal-status modal-status-error">Cannot connect to local engine at ${escapeHtml(location.host)}.</div>`);
+      showModal('Tidak Terkoneksi', `<div class="modal-status modal-status-error">Tidak dapat terhubung ke engine lokal di ${escapeHtml(location.host)}.</div>`);
     } finally {
       injectBtn.disabled = state.rundown.length === 0;
       injectBtn.setAttribute('aria-disabled', injectBtn.disabled ? 'true' : 'false');
@@ -861,7 +894,7 @@
       });
       showToast(value ? 'Diaktifkan' : 'Dimatikan');
     } catch {
-      showToast('Gagal menyimpan setting');
+      showToast('Gagal menyimpan pengaturan');
     }
   }
 
@@ -1125,7 +1158,7 @@
     }
 
     closeDialog(settingsOverlay);
-    showToast('Settings Saved');
+    showToast('Pengaturan tersimpan');
   }
 
   function updateTempScale(val) {
@@ -1196,14 +1229,23 @@
   // Event Listeners
   function setupEventListeners() {
     searchInput.addEventListener('input', () => {
+      syncClearSearchBtn();
       clearTimeout(state.searchTimeout);
       state.searchTimeout = setTimeout(loadSongs, 70);
     });
 
     clearSearchBtn.addEventListener('click', () => {
       searchInput.value = '';
+      syncClearSearchBtn();
       loadSongs();
       searchInput.focus();
+    });
+    syncClearSearchBtn();
+
+    let resizeFitTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeFitTimer);
+      resizeFitTimer = setTimeout(fitSlideTexts, 120);
     });
 
     songListEl.addEventListener('scroll', handleSongListScroll);
@@ -1246,7 +1288,7 @@
         state.rundown = [];
         renderRundown();
         savePreferences();
-        showToast('Playlist cleared');
+        showToast('Playlist dibersihkan');
       }
     });
 
@@ -1384,7 +1426,7 @@
       if (e.ctrlKey && e.key === '0') {
         e.preventDefault();
         applyScale(1.20);
-        showToast('Display Scale Reset: 120%');
+        showToast('Skala tampilan direset: 120%');
       }
 
       if (e.key === 'Enter') {
@@ -1432,6 +1474,7 @@
           hideModal();
         } else if (searchInput.value) {
           searchInput.value = '';
+          syncClearSearchBtn();
           loadSongs();
         }
       }

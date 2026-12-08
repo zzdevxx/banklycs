@@ -2,6 +2,23 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.6.0] - 2026-12-08
+
+### Perbaikan & Perapihan Antarmuka
+
+- Tab kategori kini memakai kode katalog yang konsisten (ALL, ID, EN, KJ, PKJ, NKB, KK, BE, KLIK, NNBT, JAWA) dengan JAWA di ujung kanan. Sebelumnya tab JAWA terpotong hilang pada lebar jendela 1366px dan di bawahnya, dan labelnya campur antara kata penuh dan singkatan.
+- Toolbar tetap satu baris pada semua lebar yang didukung: kotak pencarian menyusut bila sempit, tombol Pengaturan dan Tentang menjadi ikon saja pada lebar di bawah 1240px, dan ukuran minimum jendela aplikasi kini 1024x640.
+- Teks slide pada preview kini menyusut pas ke kotak slidenya, meniru auto-fit ProPresenter. Lagu dengan satu baris lirik sangat panjang tidak lagi meluap keluar kotak dan menimpa strip nomor slide.
+- Bahasa antarmuka diseragamkan ke Bahasa Indonesia (Pengaturan, Tentang, Tambah ke Playlist, Salin WA, Bersihkan, Batal, Simpan, pesan toast dan modal inject).
+- Tombol hapus pencarian hanya tampil saat ada teks di kotak pencarian, tag kategori pada baris lagu punya lebar seragam, glow pada hover tombol dihapus, dan preview tema di Pengaturan diperkecil agar kartu lain lebih mudah dijangkau.
+- Database tidak berubah dari 3.5: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`.
+- Installer 3.6.0: 121.816.027 byte, SHA-256 `bb4e13f0bf0f895a7a8c5ee2b3324e30eeebb57ec0ec884e760c9d251d75f613`.
+
+### Tes
+
+- `verify_app_e2e.py` kini menegaskan tab JAWA terlihat penuh di dalam viewport pada semua lebar uji (1000 sampai 1440px).
+- Uji computer use pada aplikasi desktop nyata: filter tab JAWA (752 lagu), pencarian dan tombol bersihkan, preview slide lagu dengan baris 661 karakter, tambah ke playlist, inject GUI ke profil ProPresenter nyata (file `.bak` dan snapshot backup terbentuk benar, profil kemudian dikembalikan dan hashnya cocok), serta tampilan pada jendela 1024px.
+
 ## [3.5.0] - 2026-12-08
 
 ### Keamanan & Perbaikan

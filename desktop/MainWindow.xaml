@@ -5,6 +5,7 @@
         Title="Banklycs - Studio Console"
         Icon="app.ico"
         Width="1280" Height="800"
+        MinWidth="1024" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Background="#161616">
