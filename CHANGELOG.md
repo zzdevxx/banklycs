@@ -2,6 +2,20 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.3.0] - 2026-12-08
+
+### Database
+
+- Audit penuh tanpa sampel pada seluruh 54.204 lagu: blok slide yang melebihi 2 baris berjumlah 0, dan setiap bagian lagu kini maksimal 2 baris lirik. Bagian yang lebih panjang dipecah dengan mengulang headernya (481.270 pemecahan pada 49.091 lagu). Slide judul `BLANK` tidak ikut dipecah dengan mengulang headernya. Pada 23 lagu sebagian besar lirik berada di bawah `BLANK` karena tidak ada penanda bagian; teks tersebut sudah terpisah oleh baris kosong sehingga tidak ada blok maupun slide hasil proyeksi yang melebihi 2 baris.
+- `verify_release_sync.py` kini memeriksa aturan bagian: bagian selain `BLANK` yang melebihi 2 baris membuat pemeriksaan gagal.
+- Database baru: 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`. Jumlah lagu tetap 54.204; tidak ada lagu yang dihapus atau diubah identitasnya.
+- Installer 3.3.0: 121.811.986 byte, SHA-256 `330adeedc04a24e97a2be7c1dfe31d6165318d29a76b3fe18edc890d38a47f71`.
+
+### Tes
+
+- `normalize_db.py --dry` setelah migrasi melaporkan 0 baris berubah (idempoten).
+- Audit tabel penuh: 0 bagian non-BLANK melebihi 2 baris, 0 blok slide melebihi 2 baris, 0 lagu tanpa slide judul.
+
 ## [3.2.0] - 2026-12-08
 
 ### Perbaikan

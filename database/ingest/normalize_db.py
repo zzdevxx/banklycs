@@ -10,7 +10,8 @@ What it fixes:
      annotations, chord-only lines, number-only notation and bare cue tokens.
   4. Section headers with no lyric lines following them are removed.
   5. Every blank-line-separated block is at most 2 lyric lines (a blank line is
-     inserted after every second consecutive lyric line).
+     inserted after every second consecutive lyric line), and every section is
+     at most 2 lyric lines by repeating its header.
   6. Stray HTML tags from scrapers are removed from lyric bodies.
   6. Recoverable empty artists are filled from the filename suffix.
   7. SQLite hygiene: journal_mode=DELETE, ANALYZE, VACUUM, application_id.
@@ -202,6 +203,51 @@ def chunk_blocks(content: str) -> tuple[str, int]:
     return '\n'.join(out), added
 
 
+def split_long_sections(content: str) -> tuple[str, int]:
+    """Repeat the section header every 2 lyric lines so no section exceeds 2.
+
+    Blank-line chunking already bounds projected slides; this pass bounds the
+    stored sections themselves, which is how the catalog is inspected in tools.
+    BLANK is exempt: splitting a title slide would manufacture extra titles.
+    """
+    segments: list[tuple[str | None, list[str]]] = []
+    cur_header: str | None = None
+    cur_body: list[str] = []
+    for line in content.split('\n'):
+        if _is_storage_header(line):
+            segments.append((cur_header, cur_body))
+            cur_header, cur_body = line.strip(), []
+        else:
+            cur_body.append(line)
+    segments.append((cur_header, cur_body))
+
+    out: list[str] = []
+    added = 0
+    for header, body in segments:
+        if header is None:
+            out.extend(body)
+            continue
+        lyric = [l for l in body if l.strip()]
+        if out and out[-1].strip():
+            out.append('')
+        if header == 'BLANK' or len(lyric) <= 2:
+            out.append(header)
+            out.extend(body)
+            continue
+        for start in range(0, len(lyric), 2):
+            if start:
+                out.append('')
+                out.append(header)
+                added += 1
+            else:
+                out.append(header)
+            out.extend(lyric[start:start + 2])
+    result = '\n'.join(out)
+    if content.endswith('\n') and not result.endswith('\n'):
+        result += '\n'
+    return result, added
+
+
 def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
     """Apply markers, junk removal, empty-section removal, and the title slide.
 
@@ -209,7 +255,7 @@ def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
     cleaning would leave a song without any lyric line.
     """
     normalized, marker_count = normalize_content(content)
-    stats = {'markers': marker_count, 'junk': 0, 'empty_headers': 0, 'titles': 0, 'chunks': 0}
+    stats = {'markers': marker_count, 'junk': 0, 'empty_headers': 0, 'titles': 0, 'chunks': 0, 'splits': 0}
 
     lines = normalized.split('\n')
     kept: list[str] = []
@@ -249,6 +295,8 @@ def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
     if normalize_header(first) is None or normalize_header(first)[0] != 'BLANK':
         text = f'BLANK\n{title.strip()}\n\n{text}'
         stats['titles'] += 1
+    text, split_count = split_long_sections(text)
+    stats['splits'] = split_count
     if not text.endswith('\n'):
         text += '\n'
     return text, stats
@@ -292,6 +340,7 @@ def main() -> int:
     empty_headers = 0
     titles_added = 0
     chunk_insertions = 0
+    section_splits = 0
 
     for row in cur.execute("SELECT id, filename, title, artist, content FROM songs"):
         new_content, cstats = clean_content(row['content'], row['title'])
@@ -304,6 +353,7 @@ def main() -> int:
             empty_headers += cstats['empty_headers']
             titles_added += cstats['titles']
             chunk_insertions += cstats['chunks']
+            section_splits += cstats['splits']
             if tag_count:
                 html_rows += 1
                 html_tags += tag_count
@@ -312,7 +362,7 @@ def main() -> int:
             artists.append((recovered, row['id']))
 
     print(f"Songs        : {total_before:,}")
-    print(f"Rows content : {len(content_updates):,} (markers {marker_lines:,}, junk {junk_lines:,}, empty headers {empty_headers:,}, titles added {titles_added:,}, chunk blanks {chunk_insertions:,}, HTML tags {html_tags} in {html_rows} rows)")
+    print(f"Rows content : {len(content_updates):,} (markers {marker_lines:,}, junk {junk_lines:,}, empty headers {empty_headers:,}, titles added {titles_added:,}, chunk blanks {chunk_insertions:,}, section splits {section_splits:,}, HTML tags {html_tags} in {html_rows} rows)")
     print(f"Rows artist  : {len(artists):,}")
 
     samples = cur.execute(

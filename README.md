@@ -25,7 +25,7 @@ Prasyarat mesin pengguna: Windows 10/11 dengan Microsoft Edge WebView2 Evergreen
 - `desktop/`: shell WPF + WebView2 (`Banklycs.App`), ikon, script installer Inno Setup
 - `engine/`: engine C# (.NET 10): HTTP server, katalog SQLite in-memory, kompilasi `.pro` on-demand, auto-inject tema ProPresenter
 - `app/`: UI Studio Console (dark mode ProPresenter 7 style)
-- `database/banklycs.db`: master SQLite 54.204 lagu (105 MiB, single-file)
+- `database/banklycs.db`: master SQLite 54.204 lagu (140 MiB, single-file)
 - `tools/fonts/`: font panggung CMG Sans
 - `tools/verify_release_sync.py`: skrip verifikasi integritas DB, ukuran installer, manifest, dan angka di `banklycs-download`
 
@@ -49,7 +49,7 @@ ISCC.exe banklycs.iss
 # Hasil: desktop/dist/Banklycs-Setup-<versi>.exe
 ```
 
-Payload staging berasal dari `desktop/dist/app/Banklycs.App.exe` hasil `dotnet publish`, bukan dari `desktop/bin`. Build 2.8 dan seterusnya memasukkan runtime .NET ke dalam exe, sehingga satu payload `Banklycs.App.exe` sekitar 79 MB dan installer sekitar 105 MB.
+Payload staging berasal dari `desktop/dist/app/Banklycs.App.exe` hasil `dotnet publish`, bukan dari `desktop/bin`. Build 2.8 dan seterusnya memasukkan runtime .NET ke dalam exe, sehingga satu payload `Banklycs.App.exe` sekitar 79 MB dan installer sekitar 122 MB.
 
 Installer per-user tanpa UAC (`%LOCALAPPDATA%\Programs\Banklycs`), shortcut Desktop + Start Menu, uninstaller resmi.
 
@@ -74,7 +74,7 @@ Dua jalur pembaruan terpisah, keduanya bisa dimatikan/dinyalakan di Settings:
 | Jalur | Versi | Sumber | Mekanisme |
 |---|---|---|---|
 | Aplikasi | `v2.0`, `v2.1`, ... (+0.1) | GitHub Releases `banklycs` | Notifikasi tray + tombol *Periksa Sekarang* di Settings |
-| Database | timestamp UTC (mis. `2026-12-08T04:20:53Z`) | `database/db_manifest.json` di repo master | Unduh + verifikasi SHA-256 + swap atomik + reload katalog, tanpa restart |
+| Database | timestamp UTC (mis. `2026-12-08T07:14:09Z`) | `database/db_manifest.json` di repo master | Unduh + verifikasi SHA-256 + swap atomik + reload katalog, tanpa restart |
 
 - Database murni dari maintainer: tidak dapat diedit dari aplikasi. Perbaikan/custom lagu dilakukan langsung di ProPresenter 7.
 - Aturan slide (dijamin engine saat kompilasi dan pratinjau, dan ditegakkan di data): slide pertama selalu judul; tiap slide berisi maksimal 2 baris lirik (1 baris boleh) karena blok data pun dipecah per 2 baris; bagian tanpa lirik dibuang; baris notasi (chord, angka, anotasi kurung) tidak ditayangkan; marker bahasa Spanyol dan himne (Verso/Coro/Puente, BAIT/REFF) dipetakan ke kind Inggris.

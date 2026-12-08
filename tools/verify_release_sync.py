@@ -76,6 +76,7 @@ def main() -> int:
         empty_sections = 0
         junk_lines = 0
         blocks_over_two = 0
+        sections_over_two = 0
 
         def is_header(text: str) -> bool:
             return bool(canonical_re.match(text))
@@ -126,9 +127,13 @@ def main() -> int:
                     break
             for pos, start in enumerate(headers):
                 end = headers[pos + 1] if pos + 1 < len(headers) else len(rows)
-                has_body = any(rows[j].strip() for j in range(start + 1, end))
-                if not has_body:
+                body_lines = sum(1 for j in range(start + 1, end) if rows[j].strip())
+                if body_lines == 0:
                     empty_sections += 1
+                # Section rule mirrors normalize_db: every section except the
+                # BLANK title slide holds at most 2 lyric lines.
+                elif rows[start].strip() != "BLANK" and body_lines > 2:
+                    sections_over_two += 1
             for idx, line in enumerate(rows):
                 if idx in title_body:
                     continue
@@ -172,6 +177,8 @@ def main() -> int:
         errors.append(f"{junk_lines} notation lines still present (chords, figures, annotations)")
     if blocks_over_two:
         errors.append(f"{blocks_over_two} slide blocks still exceed 2 lines (run database/ingest/normalize_db.py)")
+    if sections_over_two:
+        errors.append(f"{sections_over_two} sections (excluding BLANK title slides) still exceed 2 lines (run database/ingest/normalize_db.py)")
 
     db_bytes = DB_PATH.stat().st_size
     db_sha256 = sha256_file(DB_PATH)

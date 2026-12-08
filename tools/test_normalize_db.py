@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "database" / "ingest"))
 
-from normalize_db import chunk_blocks, clean_content, is_junk_line, normalize_content, normalize_header, strip_html  # noqa: E402
+from normalize_db import chunk_blocks, clean_content, is_junk_line, normalize_content, normalize_header, split_long_sections, strip_html  # noqa: E402
 
 
 class NormalizeHeaderTests(unittest.TestCase):
@@ -118,6 +118,26 @@ class CleanContentTests(unittest.TestCase):
         _cleaned, stats = clean_content(original, "T")
         # Falls back to untouched content rather than an empty song.
         self.assertEqual(original, _cleaned)
+
+
+class SplitSectionTests(unittest.TestCase):
+    def test_long_section_repeats_header_every_two_lines(self) -> None:
+        text = "BLANK\nT\n\nVERSE 1\na\nb\nc\nd\ne\n"
+        updated, added = split_long_sections(text)
+        self.assertEqual(added, 2)
+        self.assertEqual(updated, "BLANK\nT\n\nVERSE 1\na\nb\n\nVERSE 1\nc\nd\n\nVERSE 1\ne\n")
+
+    def test_blank_title_slide_is_exempt(self) -> None:
+        text = "BLANK\na\nb\nc\nd\n"
+        updated, added = split_long_sections(text)
+        self.assertEqual(added, 0)
+        self.assertEqual(updated, text)
+
+    def test_idempotent(self) -> None:
+        once, _ = split_long_sections("VERSE 1\na\nb\nc\nd\ne\n")
+        twice, added = split_long_sections(once)
+        self.assertEqual(once, twice)
+        self.assertEqual(added, 0)
 
 
 class ChunkBlockTests(unittest.TestCase):
