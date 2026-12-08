@@ -75,6 +75,7 @@ def main() -> int:
         missing_title = 0
         empty_sections = 0
         junk_lines = 0
+        blocks_over_two = 0
 
         def is_header(text: str) -> bool:
             return bool(canonical_re.match(text))
@@ -134,6 +135,18 @@ def main() -> int:
                 text = line.strip()
                 if text and not is_header(text) and is_junk(text):
                     junk_lines += 1
+            # Slide rule: a blank-line-separated block holds at most 2 lines.
+            run = 0
+            for line in rows:
+                text = line.strip()
+                if not text or is_header(text):
+                    if run > 2:
+                        blocks_over_two += 1
+                    run = 0
+                    continue
+                run += 1
+            if run > 2:
+                blocks_over_two += 1
     finally:
         conn.close()
 
@@ -157,6 +170,8 @@ def main() -> int:
         errors.append(f"{empty_sections} empty sections (headers without lyric lines)")
     if junk_lines:
         errors.append(f"{junk_lines} notation lines still present (chords, figures, annotations)")
+    if blocks_over_two:
+        errors.append(f"{blocks_over_two} slide blocks still exceed 2 lines (run database/ingest/normalize_db.py)")
 
     db_bytes = DB_PATH.stat().st_size
     db_sha256 = sha256_file(DB_PATH)

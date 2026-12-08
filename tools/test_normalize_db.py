@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "database" / "ingest"))
 
-from normalize_db import clean_content, is_junk_line, normalize_content, normalize_header, strip_html  # noqa: E402
+from normalize_db import chunk_blocks, clean_content, is_junk_line, normalize_content, normalize_header, strip_html  # noqa: E402
 
 
 class NormalizeHeaderTests(unittest.TestCase):
@@ -118,6 +118,26 @@ class CleanContentTests(unittest.TestCase):
         _cleaned, stats = clean_content(original, "T")
         # Falls back to untouched content rather than an empty song.
         self.assertEqual(original, _cleaned)
+
+
+class ChunkBlockTests(unittest.TestCase):
+    def test_long_block_is_split_every_two_lines(self) -> None:
+        text = "VERSE 1\na\nb\nc\nd\ne\n"
+        updated, added = chunk_blocks(text)
+        self.assertEqual(added, 2)
+        self.assertEqual(updated, "VERSE 1\na\nb\n\nc\nd\n\ne\n")
+
+    def test_existing_blanks_are_respected(self) -> None:
+        text = "VERSE 1\na\nb\n\nc\n"
+        updated, added = chunk_blocks(text)
+        self.assertEqual(added, 0)
+        self.assertEqual(updated, text)
+
+    def test_idempotent(self) -> None:
+        once, _ = chunk_blocks("VERSE 1\na\nb\nc\nd\ne\n")
+        twice, added = chunk_blocks(once)
+        self.assertEqual(once, twice)
+        self.assertEqual(added, 0)
 
 
 if __name__ == "__main__":

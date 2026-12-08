@@ -9,7 +9,9 @@ What it fixes:
   3. Notation lines that must never be projected are removed: wholesale bracket
      annotations, chord-only lines, number-only notation and bare cue tokens.
   4. Section headers with no lyric lines following them are removed.
-  5. Stray HTML tags from scrapers are removed from lyric bodies.
+  5. Every blank-line-separated block is at most 2 lyric lines (a blank line is
+     inserted after every second consecutive lyric line).
+  6. Stray HTML tags from scrapers are removed from lyric bodies.
   6. Recoverable empty artists are filled from the filename suffix.
   7. SQLite hygiene: journal_mode=DELETE, ANALYZE, VACUUM, application_id.
 
@@ -107,13 +109,16 @@ def normalize_content(content: str) -> tuple[str, int]:
 
 
 def strip_html(content: str) -> tuple[str, int]:
-    if '<' not in content or '>' not in content:
+    if '<' not in content and '>' not in content:
         return content, 0
     count = content.count('<>')
     if count:
         content = content.replace('<>', '')
+    # Scraped stage arrows wrap lyrics like "]=>Syncope<=[ lyric ...". Drop the
+    # wrapper only, keeping the lyric text that follows it.
+    content, arrows = re.subn(r'\]\s*=>[^<>\n]{0,48}<=\s*\[', ' ', content)
     cleaned, tags = HTML_TAG_RE.subn('', content)
-    return cleaned, count + tags
+    return cleaned, count + arrows + tags
 
 
 _CHORD_LOOSE = re.compile(
@@ -150,6 +155,11 @@ def is_junk_line(line: str) -> bool:
     # Punctuation-only scraps (" , . ?) carry no lyric content.
     if not any(ch.isalnum() for ch in s):
         return True
+    # Stage arrows and direction markers ("=>Syncope<=", ">tutti<") are cues.
+    if ('=>' in s or '<=' in s) and len(s.split()) <= 3:
+        return True
+    if s.startswith('>') and len(s.split()) <= 2:
+        return True
     if s.startswith('[') and s.endswith(']'):
         return True
     if _CUE_TOKEN.match(s):
@@ -167,6 +177,31 @@ def _is_storage_header(line: str) -> bool:
     return bool(s) and normalize_header(s) is not None and s == normalize_header(s)[0]
 
 
+def chunk_blocks(content: str) -> tuple[str, int]:
+    """Insert a blank line after every 2 consecutive lyric lines within a block.
+
+    A block is a run of lyric lines between headers or blank lines; the engine
+    projects one block as one or more slides. After this pass no block exceeds
+    2 lines, which is exactly the slide rule. The pass is idempotent.
+    """
+    out: list[str] = []
+    run = 0
+    added = 0
+    for line in content.split('\n'):
+        s = line.strip()
+        if _is_storage_header(s) or not s:
+            run = 0
+            out.append(line)
+            continue
+        if run == 2:
+            out.append('')
+            added += 1
+            run = 0
+        out.append(line)
+        run += 1
+    return '\n'.join(out), added
+
+
 def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
     """Apply markers, junk removal, empty-section removal, and the title slide.
 
@@ -174,7 +209,7 @@ def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
     cleaning would leave a song without any lyric line.
     """
     normalized, marker_count = normalize_content(content)
-    stats = {'markers': marker_count, 'junk': 0, 'empty_headers': 0, 'titles': 0}
+    stats = {'markers': marker_count, 'junk': 0, 'empty_headers': 0, 'titles': 0, 'chunks': 0}
 
     lines = normalized.split('\n')
     kept: list[str] = []
@@ -205,6 +240,8 @@ def clean_content(content: str, title: str) -> tuple[str, dict[str, int]]:
         i += 1
 
     text = '\n'.join(out).strip('\n')
+    text, chunk_count = chunk_blocks(text)
+    stats['chunks'] = chunk_count
     if not any(l.strip() and not _is_storage_header(l) for l in text.split('\n')):
         return content, stats
 
@@ -254,6 +291,7 @@ def main() -> int:
     junk_lines = 0
     empty_headers = 0
     titles_added = 0
+    chunk_insertions = 0
 
     for row in cur.execute("SELECT id, filename, title, artist, content FROM songs"):
         new_content, cstats = clean_content(row['content'], row['title'])
@@ -261,7 +299,7 @@ def main() -> int:
         changed = (
             new_content != row['content']
             or cstats['markers'] or cstats['junk'] or cstats['empty_headers']
-            or cstats['titles'] or tag_count
+            or cstats['titles'] or cstats['chunks'] or tag_count
         )
         if changed:
             content_updates.append((new_content, row['id']))
@@ -269,6 +307,7 @@ def main() -> int:
             junk_lines += cstats['junk']
             empty_headers += cstats['empty_headers']
             titles_added += cstats['titles']
+            chunk_insertions += cstats['chunks']
             if tag_count:
                 html_rows += 1
                 html_tags += tag_count
@@ -277,7 +316,7 @@ def main() -> int:
             artists.append((recovered, row['id']))
 
     print(f"Songs        : {total_before:,}")
-    print(f"Rows content : {len(content_updates):,} (markers {marker_lines:,}, junk {junk_lines:,}, empty headers {empty_headers:,}, titles added {titles_added:,}, HTML tags {html_tags} in {html_rows} rows)")
+    print(f"Rows content : {len(content_updates):,} (markers {marker_lines:,}, junk {junk_lines:,}, empty headers {empty_headers:,}, titles added {titles_added:,}, chunk blanks {chunk_insertions:,}, HTML tags {html_tags} in {html_rows} rows)")
     print(f"Rows artist  : {len(artists):,}")
 
     samples = cur.execute(
