@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -1237,6 +1238,22 @@ internal class Program
 		return Convert.ToHexString(sha.ComputeHash(fs));
 	}
 
+	// Projection copy rule: a lyric line written in full uppercase reads like
+	// shouting on the screen, so it is title-cased for display ("KAU ALLAH YANG
+	// BESAR" becomes "Kau Allah Yang Besar"). Lines that already mix cases are
+	// projected exactly as stored; the catalog data itself is not rewritten.
+	internal static string ToDisplayCase(string line)
+	{
+		bool hasLetter = false;
+		foreach (char ch in line)
+		{
+			if (char.IsLower(ch)) return line;
+			if (char.IsLetter(ch)) hasLetter = true;
+		}
+		if (!hasLetter) return line;
+		return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(line.ToLowerInvariant());
+	}
+
 	public static List<ParsedGroup> ParseLyricContent(string content)
 	{
 		return ParseLyricContent(content, null);
@@ -1289,7 +1306,7 @@ internal class Program
 					parsedGroup = new ParsedGroup { Name = "Verse", RawHeader = "VERSE" };
 					list.Add(parsedGroup);
 				}
-				list2.Add(text);
+				list2.Add(ToDisplayCase(text));
 			}
 		}
 		if (list2.Count > 0)
@@ -1331,7 +1348,7 @@ internal class Program
 			&& (list.Count == 0 || list[0].Name != "Blank"))
 		{
 			var titleGroup = new ParsedGroup { Name = "Blank", RawHeader = "BLANK" };
-			titleGroup.Slides.Add(new List<string> { titleForBlank.Trim() });
+			titleGroup.Slides.Add(new List<string> { ToDisplayCase(titleForBlank.Trim()) });
 			list.Insert(0, titleGroup);
 		}
 

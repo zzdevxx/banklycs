@@ -2,6 +2,20 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.7.0] - 2026-12-08
+
+### Tampilan Lirik
+
+- Baris lirik yang tersimpan serba huruf besar kini ditampilkan title case saat proyeksi, misalnya `KAU ALLAH YANG BESAR` menjadi `Kau Allah Yang Besar` dan `AJAIB PERKASA KAU TUHAN` menjadi `Ajaib Perkasa Kau Tuhan`. Baris yang sudah bercampur huruf besar kecil tetap apa adanya. Perubahan ini terjadi pada satu parser yang dipakai bersama oleh preview dan hasil kompilasi ke `.pro`, sehingga tidak ada perbedaan antara preview di Banklycs dan slide di ProPresenter.
+- Byte database katalog tidak diubah; 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`. Manifest hanya memperbarui tag unduhan ke `v3.7.0`.
+- Dua tema lirik bawaan tetap berbeda fontnya: `Lyric - Praise` memakai CMGSans-Bold dan `Lyric - Worship` memakai Times. Contoh teks pada preview tema di Pengaturan kini juga memakai bentuk title case.
+- Installer 3.7.0: 121.832.213 byte, SHA-256 `23b101305f8eb18cac33d0d5ce84196c899224a570fea9afc0ea2e24b6cfdccc`.
+
+### Tes
+
+- Suite TDD baru `tools/test_display_case.py` (5 pengujian): preview men-title-case baris ALL CAPS nyata dari katalog, baris campuran tetap verbatim, `.pro` hasil kompilasi men-title-case baris ALL CAPS dan mempertahankan baris campuran, serta kedua tema bawaan memakai font berbeda.
+- Uji computer use pada aplikasi desktop nyata dan ProPresenter 20.0.0.34 nyata: inject lagu yang sama dua kali, pertama dengan tema Worship lalu Praise. Berkas `.pro` kini berisi CMGSans dan `.pro.bak` berisi Times, keduanya title case. Slide dibuka di ProPresenter nyata dan tampil title case dengan benar, ProPresenter tetap responsif, lalu profil dikembalikan dari salinan manual dan hashnya cocok.
+
 ## [3.6.0] - 2026-12-08
 
 ### Perbaikan & Perapihan Antarmuka

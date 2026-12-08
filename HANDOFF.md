@@ -45,24 +45,31 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 3.0 menerapka
 - Bahasa antarmuka diseragamkan: Pengaturan, Tentang, Tambah ke Playlist, Salin WA, Bersihkan, Batal, Simpan, judul dan isi modal inject, serta semua toast utama. Tombol hapus pencarian hanya tampil saat ada teks. Tag kategori baris lagu selebar tetap, glow hover tombol dihapus, preview tema Settings diperkecil (lebar 64%) terpusat.
 - Uji computer use pada aplikasi desktop staging 3.6: tab JAWA memfilter 752 lagu, pencarian dan tombol bersihkan bekerja, slide lagu baris panjang pas di kotak, inject GUI ke profil nyata membentuk `Library.bak`, `LibraryData.bak`, `Playlists\Library.bak`, berkas Banks, dan snapshot `BanklycsBackups`; profil kemudian dikembalikan dari salinan dan hash cocok. Tampilan 1024x640 juga diverifikasi: semua tab tampil.
 
+## Perbaikan 3.7
+
+- Tampilan lirik: baris yang tersimpan serba huruf besar kini menjadi title case saat proyeksi (`Program.ToDisplayCase` di `engine/Program.cs`, diterapkan pada satu-satunya parser `ParseLyricContent` sehingga preview dan hasil kompilasi `.pro` sama). Baris yang sudah bercampur huruf besar kecil tetap verbatim. Byte database katalog tidak diubah.
+- Dua tema lirik bawaan dipertahankan berbeda fontnya: `Lyric - Praise` memakai CMGSans-Bold, `Lyric - Worship` memakai Times, pada preview maupun berkas `.pro`. Teks contoh preview tema di Pengaturan diubah ke title case agar konsisten.
+- TDD: suite baru `tools/test_display_case.py` ditulis sebelum kode produksi (RED terkonfirmasi pada preview dan kompilasi ALL CAPS), lalu GREEN 5/5.
+- Uji computer use pada aplikasi desktop staging 3.7 dan ProPresenter 20.0.0.34 nyata: lagu ALL CAPS "Above All Else" tampil title case pada preview kedua tema; inject GUI dua kali (Worship lalu Praise) menghasilkan `.pro` CMGSans dan `.pro.bak` Times, keduanya title case; playlist dibuka di ProPresenter nyata dan slide tampil title case dengan benar, ProPresenter tetap responsif; profil kemudian dikembalikan dari salinan manual dan hash cocok, berkas uji Banks dan snapshot dihapus.
+
 ## Bukti verifikasi
 
 - `dotnet build desktop/Banklycs.App.csproj -c Release -r win-x64`: 0 warning, 0 error.
-- `python -m unittest tools.test_normalize_db tools.test_verify_release_sync tools.test_inject_contract`: 35 test lulus, termasuk test kontrak `.bak` bergulir untuk metadata Libraries dan Playlists serta berkas lagu Banks.
+- `python -m unittest tools.test_normalize_db tools.test_verify_release_sync tools.test_inject_contract tools.test_display_case`: 40 test lulus, termasuk test kontrak `.bak` bergulir dan suite display-case 3.7.
 - `python tools/engine_scenarios.py`: 73/73 lulus. Probe adversarial: 39/39 lulus. Skenario database: 24/24 lulus.
 - `python database/ingest/normalize_db.py --dry`: 0 baris berubah (idempoten).
-- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px dengan 0 error konsol pada aplikasi staging 3.6. Test ini kini juga menegaskan tab JAWA (tab terakhir) berada penuh di dalam viewport pada setiap lebar uji.
-- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok, versi csproj, server, dan iss sama-sama 3.6).
+- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px dengan 0 error konsol pada aplikasi staging 3.7. Test ini kini juga menegaskan tab JAWA (tab terakhir) berada penuh di dalam viewport pada setiap lebar uji.
+- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok, versi csproj, server, dan iss sama-sama 3.7).
 - Audit penuh lewat gate rilis: judul hilang 0, bagian kosong 0, baris sampah 0, marker berhias 0, blok lebih dari 2 baris 0, bagian selain BLANK yang lebih dari 2 baris 0.
 
 ## Rilis
 
-- Tag `v3.6.0` dan GitHub Release `v3.6.0`, disalin ke origin, codeberg, dan github.
-- Aset: `Banklycs-Setup-3.6.0.exe` (121.816.027 byte, SHA-256 `bb4e13f0bf0f895a7a8c5ee2b3324e30eeebb57ec0ec884e760c9d251d75f613`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
+- Tag `v3.7.0` dan GitHub Release `v3.7.0`, disalin ke origin, codeberg, dan github.
+- Aset: `Banklycs-Setup-3.7.0.exe` (121.832.213 byte, SHA-256 `23b101305f8eb18cac33d0d5ce84196c899224a570fea9afc0ea2e24b6cfdccc`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
-1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.6.0`.
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.7.0`.
 2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 

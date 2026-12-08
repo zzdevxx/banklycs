@@ -255,8 +255,8 @@
       if (resTag) resTag.textContent = 'Arial • fs100';
     } else {
       if (previewBox) previewBox.className = 'preview-text-box font-praise';
-      if (line1) line1.textContent = 'KAU ALLAH YANG BESAR';
-      if (line2) line2.textContent = 'AJAIB DAN BERKUASA';
+      if (line1) line1.textContent = 'Kau Allah Yang Besar';
+      if (line2) line2.textContent = 'Ajaib Dan Berkuasa';
       if (resTag) resTag.textContent = 'CMGSans-Bold • fs134';
     }
   }
