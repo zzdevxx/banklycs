@@ -907,8 +907,8 @@
         result.textContent = '⚠ ' + data.error;
         if (applyBtn) applyBtn.classList.add('hidden');
       } else if (data.update_available) {
-        result.innerHTML = `✓ Katalog baru tersedia: <strong>${formatDbVersion(data.latest_version)}</strong> ` +
-          `(terpasang ${formatDbVersion(data.current_version)})${data.size ? ' (' + formatBytes(data.size) + ')' : ''}`;
+        result.innerHTML = `✓ Katalog baru tersedia: <strong>${escapeHtml(formatDbVersion(data.latest_version))}</strong> ` +
+          `(terpasang ${escapeHtml(formatDbVersion(data.current_version))})${data.size ? ' (' + escapeHtml(formatBytes(data.size)) + ')' : ''}`;
         if (applyBtn) applyBtn.classList.remove('hidden');
       } else {
         result.textContent = `✓ Database sudah versi terbaru (${formatDbVersion(data.current_version)})`;
@@ -928,12 +928,12 @@
     applyBtn.disabled = true;
     applyBtn.textContent = 'Mengunduh...';
     result.hidden = false;
-    result.textContent = 'Mengunduh database baru (~106 MB) dan memverifikasi SHA-256...';
+    result.textContent = 'Mengunduh database baru (~105 MB) dan memverifikasi SHA-256...';
     try {
       const res = await fetch('/api/update/db/apply', { method: 'POST' });
       const data = await res.json();
       if (res.ok && data.success) {
-        result.innerHTML = `✓ Database diperbarui ke <strong>${formatDbVersion(data.db_version)}</strong> (${data.total_songs.toLocaleString('id-ID')} lagu dimuat ulang).`;
+        result.innerHTML = `✓ Database diperbarui ke <strong>${escapeHtml(formatDbVersion(data.db_version))}</strong> (${data.total_songs.toLocaleString('id-ID')} lagu dimuat ulang).`;
         applyBtn.classList.add('hidden');
         showToast('Database berhasil diperbarui');
         await checkStatus();

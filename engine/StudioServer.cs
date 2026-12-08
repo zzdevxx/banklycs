@@ -102,7 +102,7 @@ namespace Banklycs
         private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
-        private const string AppVersion = "3.0";
+        private const string AppVersion = "3.1";
         private const string AppReleaseApiUrl = "https://api.github.com/repos/zzdevxx/banklycs/releases/latest";
         private const string DbManifestRemoteUrl = "https://raw.githubusercontent.com/zzdevxx/banklycs/master/database/db_manifest.json";
         private static readonly HttpClient UpdateHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -612,8 +612,24 @@ namespace Banklycs
             catch { return null; }
         }
 
+        // Update checks hit GitHub on every call otherwise; a short in-memory cache
+        // keeps the unauthenticated API budget (60/h) intact while manual rechecks
+        // still converge within minutes.
+        private static readonly object UpdateCacheLock = new object();
+        private static readonly TimeSpan UpdateCacheTtl = TimeSpan.FromMinutes(5);
+        private static DbManifest? CachedRemoteManifest;
+        private static DateTime CachedManifestAt = DateTime.MinValue;
+        private static (string latestTag, bool available, string error)? CachedAppRelease;
+        private static DateTime CachedAppReleaseAt = DateTime.MinValue;
+
         private static DbManifest? FetchRemoteDbManifest()
         {
+            lock (UpdateCacheLock)
+            {
+                if (CachedRemoteManifest != null && DateTime.UtcNow - CachedManifestAt < UpdateCacheTtl)
+                    return CachedRemoteManifest;
+            }
+            DbManifest? fetched;
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, DbManifestRemoteUrl);
@@ -621,13 +637,38 @@ namespace Banklycs
                 using var res = UpdateHttp.SendAsync(req).GetAwaiter().GetResult();
                 if (!res.IsSuccessStatusCode) return null;
                 string body = res.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                return JsonSerializer.Deserialize<DbManifest>(body,
+                fetched = JsonSerializer.Deserialize<DbManifest>(body,
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             }
             catch { return null; }
+            if (fetched != null)
+            {
+                lock (UpdateCacheLock)
+                {
+                    CachedRemoteManifest = fetched;
+                    CachedManifestAt = DateTime.UtcNow;
+                }
+            }
+            return fetched;
         }
 
         private static (string latestTag, bool available, string error) CheckLatestAppRelease()
+        {
+            lock (UpdateCacheLock)
+            {
+                if (CachedAppRelease != null && DateTime.UtcNow - CachedAppReleaseAt < UpdateCacheTtl)
+                    return CachedAppRelease.Value;
+            }
+            var result = CheckLatestAppReleaseUncached();
+            lock (UpdateCacheLock)
+            {
+                CachedAppRelease = result;
+                CachedAppReleaseAt = DateTime.UtcNow;
+            }
+            return result;
+        }
+
+        private static (string latestTag, bool available, string error) CheckLatestAppReleaseUncached()
         {
             try
             {
@@ -640,8 +681,8 @@ namespace Banklycs
                 string? tag = doc.RootElement.GetProperty("tag_name").GetString();
                 if (string.IsNullOrWhiteSpace(tag)) return ("", false, "Tag rilis tidak terbaca");
                 string digits = tag.TrimStart('v', 'V');
-                // Version, bukan double: "2.10" sebagai double = 2.1 sehingga
-                // update ke v2.10 tidak akan terdeteksi setelah v2.9.
+                // System.Version, bukan double: "2.10" sebagai double = 2.1 sehingga
+                // pembandingan versi harus memakai komponen numerik terpisah.
                 if (!System.Version.TryParse(digits, out System.Version? latest))
                     return ("", false, $"Tag tidak dikenali: {tag}");
                 if (!System.Version.TryParse(AppVersion, out System.Version? current)) current = new System.Version(0, 0);
@@ -1350,6 +1391,12 @@ namespace Banklycs
                                 downloadReq.Headers.UserAgent.ParseAdd("Banklycs-Engine");
                                 using var downloadRes = UpdateHttp.SendAsync(downloadReq).GetAwaiter().GetResult();
                                 downloadRes.EnsureSuccessStatusCode();
+                                // Redirects must not downgrade the pinned HTTPS source to plain HTTP.
+                                Uri? finalUri = downloadRes.RequestMessage?.RequestUri;
+                                if (finalUri == null || finalUri.Scheme != Uri.UriSchemeHttps)
+                                {
+                                    throw new InvalidOperationException("Unduhan dialihkan ke skema non-HTTPS.");
+                                }
                                 using var stream = downloadRes.Content.ReadAsStreamAsync().GetAwaiter().GetResult();
                                 using var file = new FileStream(tempDb, FileMode.Create, FileAccess.Write, FileShare.None);
                                 stream.CopyTo(file);
@@ -1405,8 +1452,10 @@ namespace Banklycs
                                 string backup = DatabasePath + ".bak";
                                 if (File.Exists(DatabasePath)) File.Copy(DatabasePath, backup, overwrite: true);
                                 File.Move(tempDb, DatabasePath, overwrite: true);
-                                try { File.Delete(DatabasePath + "-wal"); } catch { }
-                                try { File.Delete(DatabasePath + "-shm"); } catch { }
+                                try { File.Delete(DatabasePath + "-wal"); }
+                                catch (Exception walEx) { Console.WriteLine($"[WARN] Gagal menghapus WAL lama: {walEx.Message}"); }
+                                try { File.Delete(DatabasePath + "-shm"); }
+                                catch (Exception shmEx) { Console.WriteLine($"[WARN] Gagal menghapus SHM lama: {shmEx.Message}"); }
                                 Program.WriteAllTextAtomic(DbManifestLocalPath,
                                     JsonSerializer.Serialize(remoteManifest, new JsonSerializerOptions { WriteIndented = true }));
 
@@ -1430,7 +1479,8 @@ namespace Banklycs
                         }
                         catch (Exception ex)
                         {
-                            try { File.Delete(tempDb); } catch { }
+                            try { File.Delete(tempDb); }
+                            catch (Exception cleanupEx) { Console.WriteLine($"[WARN] Gagal membersihkan file unduhan: {cleanupEx.Message}"); }
                             SendProblem(req, res, 500, "Update Failed", $"Gagal memperbarui database: {ex.Message}");
                         }
                         return;
@@ -2012,6 +2062,9 @@ namespace Banklycs
             res.ContentType = contentType;
             res.ContentLength64 = bytes.Length;
             res.StatusCode = statusCode;
+            // API payloads are never sniffed as HTML and never cached by intermediaries.
+            res.Headers.Add("X-Content-Type-Options", "nosniff");
+            res.Headers.Add("Cache-Control", "no-store");
 
             if (!req.HttpMethod.Equals("HEAD", StringComparison.OrdinalIgnoreCase))
             {

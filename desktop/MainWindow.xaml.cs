@@ -75,10 +75,19 @@ public partial class MainWindow : Window
             WebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             WebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             WebView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            // The console never needs host objects or page-to-host messages. Host
+            // objects stay disabled because no AddHostObjectToScript call exists.
+            WebView.CoreWebView2.Settings.IsWebMessageEnabled = false;
             WebView.CoreWebView2.NewWindowRequested += (s, args) =>
             {
                 // Pop-ups (target=_blank) open in the system browser, never inside the app.
+                // Only web schemes may leave the app; file/custom protocols stay closed.
                 args.Handled = true;
+                if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)
+                    || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                {
+                    return;
+                }
                 try
                 {
                     Process.Start(new ProcessStartInfo(args.Uri) { UseShellExecute = true });
@@ -109,6 +118,28 @@ public partial class MainWindow : Window
         }
 
         int navRetries = 0;
+        // Same-window navigations may only target the local engine. Anything else
+        // is cancelled here and, for web schemes, handed to the system browser.
+        WebView.NavigationStarting += (s, args) =>
+        {
+            string uriText = args.Uri ?? "";
+            if (uriText.StartsWith($"http://127.0.0.1:{port}/", StringComparison.OrdinalIgnoreCase)
+                || uriText.Equals($"http://127.0.0.1:{port}", StringComparison.OrdinalIgnoreCase)
+                || uriText.Equals("about:blank", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            args.Cancel = true;
+            if (Uri.TryCreate(uriText, UriKind.Absolute, out Uri? target)
+                && (target.Scheme == Uri.UriSchemeHttp || target.Scheme == Uri.UriSchemeHttps))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(uriText) { UseShellExecute = true });
+                }
+                catch { /* ignore */ }
+            }
+        };
         WebView.NavigationCompleted += (s, args) =>
         {
             if (args.IsSuccess)

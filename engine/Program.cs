@@ -1361,7 +1361,10 @@ internal class Program
 			{
 				string filename = reader.GetString(0);
 				string content = reader.GetString(1);
-				string outPath = Path.Combine(targetDir, filename);
+				// A poisoned catalog row must never escape the export directory.
+				string safeName = Path.GetFileName(filename);
+				if (string.IsNullOrEmpty(safeName)) continue;
+				string outPath = Path.Combine(targetDir, safeName);
 				File.WriteAllText(outPath, content, Encoding.UTF8);
 				count++;
 			}

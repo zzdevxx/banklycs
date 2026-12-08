@@ -1,0 +1,65 @@
+# Changelog
+
+Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
+
+## [3.1.0] - 2026-12-08
+
+### Keamanan
+
+- WebView2: navigasi dalam jendela hanya boleh menargetkan engine lokal (`127.0.0.1:<port>`); tautan keluar http/https dibuka di browser sistem, skema lain ditolak. Popup hanya meneruskan skema http/https.
+- Pesan web halaman dimatikan (`IsWebMessageEnabled=false`); host object tidak pernah didaftarkan.
+- Respons JSON engine kini menyertakan `X-Content-Type-Options: nosniff` dan `Cache-Control: no-store`.
+- Unduhan database memverifikasi URI final tetap HTTPS setelah redirect.
+- `ExportTxt` membuang komponen direktori dari nama berkas katalog sebelum menulis.
+- Teks versi pada panel pembaruan UI di-escape sebelum masuk `innerHTML`.
+
+### Performa
+
+- Pemeriksaan update aplikasi dan manifest database di-cache 5 menit di memori agar tidak menghabiskan anggaran API GitHub tanpa autentikasi.
+
+### Perbaikan
+
+- Migrasi normalisasi: deteksi baris berubah kini byte-accurate sehingga dry-run bersih benar-benar melaporkan 0 baris.
+- E2E: asersi versi membandingkan `(major, minor)` agar lolos pada 3.0.
+
+### Tes
+
+- `tools/engine_scenarios.py`: 72 skenario engine (guard, inject, CORS, traversal, konkurensi).
+- Probe adversarial: 39/39 lulus (origin, SQLi sebagai string biasa, traversal, tipe kacau, batch).
+- Database: 24 skenario seluruh tabel lulus, FTS `integrity-check` sehat pada salinan.
+- UI: 23 skenario Playwright lulus termasuk axe tanpa pelanggaran critical/serious.
+
+## [3.0.0] - 2026-12-08
+
+### Database
+
+- Aturan slide diterapkan penuh ke 54.204 lagu: slide pertama selalu judul, setiap blok maksimal 2 baris (348.470 pemisah blok dimasukkan), tanpa bagian kosong dan tanpa baris notasi.
+- Audit ulang seluruh tabel setelah migrasi: semua kategori pelanggaran nol.
+
+### Engine
+
+- Sintesis slide judul otomatis saat katalog lama tidak memuat grup BLANK.
+- Baris notasi (chord, angka, anotasi kurung, token cue, panah panggung) dilewati, tidak ditayangkan.
+
+## [2.9.0] - 2026-12-07
+
+### Database
+
+- Slide judul ditambahkan ke 30.959 lagu EN dan JAWA yang sebelumnya langsung mulai dari VERSE 1.
+- 33.452 header placeholder kosong dan 2.786 baris sampah dibersihkan.
+- Header Spanyol (Verso/Coro/Puente/Estribillo) dinormalisasi ke kind Inggris.
+
+### Engine
+
+- Parser kanonis menerima marker berhias (`Chorus:`, `[Verse 2]`, `(Pre-Chorus)`, `Verse2`, `TAG 1`) dan delimiter tak berpasangan.
+- BAIT/REFF dipetakan ke Verse/Chorus beserta warnanya.
+- CORS memakai perbandingan host persis; `localhost.evil.com` ditolak.
+- Update database memvalidasi ukuran, mematok URL unduhan ke rilis resmi, memeriksa `quick_check`, dan rollback ke `.bak` bila katalog kosong.
+
+## [2.8.0] - 2026-12-07
+
+### Engine dan database
+
+- Normalisasi marker gelombang pertama dan kedua, journal mode DELETE dengan `application_id=BKLY`, `ANALYZE`, `VACUUM`, optimasi FTS.
+- Installer self-contained single-file menggantikan aset 2.7 yang ternyata framework-dependent.
+- `verify_release_sync.py` memeriksa kebersihan database dan kesesuaian angka portal.
