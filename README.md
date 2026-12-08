@@ -1,4 +1,4 @@
-# Banklycs v3.1
+# Banklycs v3.2
 
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![WPF](https://img.shields.io/badge/WPF-WebView2-0078D7?style=flat-square&logo=windows&logoColor=white)](https://learn.microsoft.com/dotnet/desktop/wpf/)
@@ -79,6 +79,7 @@ Dua jalur pembaruan terpisah, keduanya bisa dimatikan/dinyalakan di Settings:
 - Database murni dari maintainer: tidak dapat diedit dari aplikasi. Perbaikan/custom lagu dilakukan langsung di ProPresenter 7.
 - Aturan slide (dijamin engine saat kompilasi dan pratinjau, dan ditegakkan di data): slide pertama selalu judul; tiap slide berisi maksimal 2 baris lirik (1 baris boleh) karena blok data pun dipecah per 2 baris; bagian tanpa lirik dibuang; baris notasi (chord, angka, anotasi kurung) tidak ditayangkan; marker bahasa Spanyol dan himne (Verso/Coro/Puente, BAIT/REFF) dipetakan ke kind Inggris.
 - Proteksi Editan ProPresenter (default ON): file `.pro` yang sudah disunting operator di ProPresenter tidak akan ditimpa saat inject ulang; lagu yang dilewati tetap masuk playlist dan dilaporkan di dialog inject.
+- Instalasi pertama di komputer baru: Banklycs mendaftarkan library `Banks` otomatis saat aplikasi dibuka dan inject. Bila ProPresenter sudah terbuka lebih dulu, restart ProPresenter satu kali agar library baru dan playlist hasil inject terbaca.
 - UUID dokumen bersifat permanen: re-inject memakai ulang UUID dari file lama, atau UUIDv5 deterministik dari nama lagu. Playlist ProPresenter tidak putus walau library dikompilasi ulang.
 - Alur update database untuk maintainer: perbarui `banklycs.db` → jalankan `python database/ingest/normalize_db.py` → perbarui `db_manifest.json` (versi, ukuran, SHA-256) → commit + attach DB ke release dengan nama `database_<YYYY-MM-DD_HH-MM-SS>.db` (stamp UTC, identik dengan field `version`) → klien mendeteksi otomatis. Field `version` tetap ISO UTC agar kompatibel dengan parser engine.
 - Pemeriksaan sebelum rilis: `python tools/verify_release_sync.py` gagal bila ukuran atau SHA-256 manifest tidak cocok, FTS tidak sinkron, journal mode bukan DELETE, atau masih ada marker bagian berhias.

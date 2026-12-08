@@ -66,7 +66,7 @@ def http_json(
 
 
 @contextmanager
-def isolated_engine() -> Iterator[tuple[str, Path, Path]]:
+def isolated_engine(bare: bool = False) -> Iterator[tuple[str, Path, Path]]:
     if not EXE_PATH.is_file():
         raise RuntimeError(f"Engine binary not found: {EXE_PATH}")
 
@@ -75,8 +75,12 @@ def isolated_engine() -> Iterator[tuple[str, Path, Path]]:
         with tempfile.TemporaryDirectory(prefix="banklycs_contract_") as tmp:
             tmp_root = Path(tmp)
             pro_dir = tmp_root / "ProPresenter"
-            (pro_dir / "Libraries" / "Banks").mkdir(parents=True)
-            (pro_dir / "Playlists").mkdir(parents=True)
+            if bare:
+                # Fresh-machine shape: the folder exists, nothing inside it yet.
+                pro_dir.mkdir(parents=True)
+            else:
+                (pro_dir / "Libraries" / "Banks").mkdir(parents=True)
+                (pro_dir / "Playlists").mkdir(parents=True)
             local_appdata = tmp_root / "LocalAppData"
             config_dir = local_appdata / "Banklycs"
             config_dir.mkdir(parents=True)
@@ -204,6 +208,19 @@ class InjectContractTests(unittest.TestCase):
             code, result = self.inject(base, [CATALOG_VARIANT])
             self.assertEqual(code, 200, result)
             self.assertEqual(result["compiled_to_library"], 1, result)
+
+    def test_fresh_propresenter_registers_banks_library(self) -> None:
+        # Regression: on a fresh ProPresenter profile the Banks library was never
+        # registered, so injected songs compiled but never appeared in ProPresenter.
+        with isolated_engine(bare=True) as (base, pro_dir, _config_dir):
+            code, result = self.inject(base, [CATALOG_VARIANT])
+            self.assertEqual(code, 200, result)
+            self.assertEqual(result["compiled_to_library"], 1, result)
+            meta = pro_dir / "Libraries" / "Library"
+            self.assertTrue(meta.is_file(), "Library metadata was not created on a fresh profile")
+            self.assertIn(b"Banks", meta.read_bytes())
+            target = pro_dir / "Libraries" / "Banks" / "Sentuh Hatiku - Maria Shandi.pro"
+            self.assertTrue(target.is_file(), f"Missing compiled presentation: {target}")
 
     def test_unknown_song_is_not_fuzzy_matched(self) -> None:
         with isolated_engine() as (base, pro_dir, _config_dir):

@@ -102,7 +102,7 @@ namespace Banklycs
         private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
-        private const string AppVersion = "3.1";
+        private const string AppVersion = "3.2";
         private const string AppReleaseApiUrl = "https://api.github.com/repos/zzdevxx/banklycs/releases/latest";
         private const string DbManifestRemoteUrl = "https://raw.githubusercontent.com/zzdevxx/banklycs/master/database/db_manifest.json";
         private static readonly HttpClient UpdateHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -262,25 +262,36 @@ namespace Banklycs
                     return Path.GetFullPath(envOverride);
                 }
 
-                string personal = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
-                string cand = Path.Combine(personal, "ProPresenter");
-                if (Directory.Exists(cand)) return cand;
+                // Candidate roots x localized Documents names. ProPresenter 7 keeps its
+                // data under <Documents>\ProPresenter, but Known Folder Move and
+                // non-English Windows installations rename the Documents segment.
+                string[] docNames = { "Documents", "Dokumen", "Documentos", "Dokumente", "Documenti" };
+                var candidates = new List<string>();
 
-                string? oneDrive = Environment.GetEnvironmentVariable("OneDrive");
-                if (!string.IsNullOrEmpty(oneDrive))
+                string personal = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
+                if (!string.IsNullOrEmpty(personal))
+                    candidates.Add(Path.Combine(personal, "ProPresenter"));
+
+                foreach (string envName in new[] { "OneDrive", "OneDriveConsumer" })
                 {
-                    cand = Path.Combine(oneDrive, "Documents", "ProPresenter");
-                    if (Directory.Exists(cand)) return cand;
-                    cand = Path.Combine(oneDrive, "Dokumen", "ProPresenter");
-                    if (Directory.Exists(cand)) return cand;
+                    string? root = Environment.GetEnvironmentVariable(envName);
+                    if (string.IsNullOrEmpty(root)) continue;
+                    foreach (string doc in docNames)
+                        candidates.Add(Path.Combine(root, doc, "ProPresenter"));
                 }
 
                 string? userProfile = Environment.GetEnvironmentVariable("USERPROFILE");
                 if (!string.IsNullOrEmpty(userProfile))
                 {
-                    cand = Path.Combine(userProfile, "Documents", "ProPresenter");
-                    if (Directory.Exists(cand)) return cand;
-                    cand = Path.Combine(userProfile, "Dokumen", "ProPresenter");
+                    foreach (string doc in docNames)
+                    {
+                        candidates.Add(Path.Combine(userProfile, doc, "ProPresenter"));
+                        candidates.Add(Path.Combine(userProfile, "OneDrive", doc, "ProPresenter"));
+                    }
+                }
+
+                foreach (string cand in candidates)
+                {
                     if (Directory.Exists(cand)) return cand;
                 }
             }
@@ -723,6 +734,9 @@ namespace Banklycs
 
             ProPresenterDir = ResolveProPresenterDir();
             EnsureProPresenterBanklycsTheme();
+            // Fresh ProPresenter profiles have no Banks registration at all; without
+            // it injected songs compile but never appear in ProPresenter.
+            Program.EnsureLibrariesRegistered(ProPresenterDir);
 
             ConfigPath = Path.Combine(ConfigDir, "config.json");
             InjectStatePath = Path.Combine(ConfigDir, "inject_state.json");
@@ -1952,6 +1966,9 @@ namespace Banklycs
                             // dikompilasi ke library tanpa membuat/mengganti playlist.
                             if (songNamesForPlaylist.Count > 0 && !string.IsNullOrWhiteSpace(data.name))
                             {
+                                // Re-assert registration at inject time too: ProPresenter may
+                                // have overwritten metadata since startup on a running profile.
+                                Program.EnsureLibrariesRegistered(ProPresenterDir);
                                 Program.CreatePlaylistDirect(playlistDocPath, data.name, songNamesForPlaylist, libBanks);
                             }
 

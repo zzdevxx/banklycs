@@ -2,6 +2,19 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.2.0] - 2026-12-08
+
+### Perbaikan
+
+- Bug inject di komputer baru: library `Banks` kini didaftarkan ke metadata ProPresenter (`Libraries\Library`) saat aplikasi dibuka dan sebelum playlist dibuat. Sebelum perbaikan ini, inject melaporkan sukses tetapi lagu tidak pernah muncul di ProPresenter pada profil yang belum pernah menjalankan compile batch.
+- Deteksi folder ProPresenter diperluas: kandidat kini mencakup `OneDriveConsumer` dan nama folder Documents terlokalisasi (Dokumen, Documentos, Dokumente, Documenti) lewat daftar kandidat, bukan dua jalur tetap.
+- `verify_release_sync.py` dan suite skenario kini memeriksa registrasi library Banks.
+
+### Tes
+
+- Regresi baru `test_fresh_propresenter_registers_banks_library`: profil ProPresenter kosong kini menghasilkan metadata library yang memuat Banks.
+- Uji computer-use pada aplikasi desktop: pencarian, pemilihan lagu, dan inject lewat UI pada profil kosong menghasilkan metadata library, berkas `.pro`, playlist, dan tema yang lengkap.
+
 ## [3.1.0] - 2026-12-08
 
 ### Keamanan

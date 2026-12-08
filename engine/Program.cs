@@ -555,6 +555,26 @@ internal class Program
 		Console.WriteLine("==============================================================================");
 	}
 
+	// Registers (or re-registers) the Banks library in ProPresenter's library
+	// metadata, merging with whatever libraries are already registered. Without
+	// this, a fresh ProPresenter profile never indexes Libraries\Banks, so
+	// injected songs compile fine but never appear in ProPresenter. Safe to call
+	// repeatedly; failures are logged and never block inject.
+	internal static void EnsureLibrariesRegistered(string? proPresenterDir)
+	{
+		if (string.IsNullOrEmpty(proPresenterDir) || !Directory.Exists(proPresenterDir)) return;
+		try
+		{
+			string librariesDir = Path.Combine(proPresenterDir, "Libraries");
+			Directory.CreateDirectory(Path.Combine(librariesDir, "Banks"));
+			RegisterLibraries(librariesDir);
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[WARN] Gagal mendaftarkan library Banks: {ex.Message}");
+		}
+	}
+
 	private static void RegisterLibraries(string proLibDir)
 	{
 		string path = Path.Combine(proLibDir, "Library");

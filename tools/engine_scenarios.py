@@ -99,7 +99,7 @@ def main() -> int:
 
             # ---------- status / settings ----------
             code, st, _ = http(base, "/api/status")
-            check("status 200 + fields", code == 200 and st.get("total_songs") == 54204 and st.get("app_version") == "3.1", str(st)[:200])
+            check("status 200 + fields", code == 200 and st.get("total_songs") == 54204 and st.get("app_version") == "3.2", str(st)[:200])
             check("status db_version present", bool(st.get("db_version")), str(st.get("db_version")))
             check("status catalog not stale", st.get("catalog_stale") is False, str(st.get("catalog_stale")))
 
@@ -270,6 +270,10 @@ def main() -> int:
             # font install route must not be callable via GET
             code, _, _ = http(base, "/api/font/install", "GET")
             check("font install GET 405", code == 405, str(code))
+
+            # Banks library must be registered or ProPresenter never shows the songs
+            meta = pro / "Libraries" / "Library"
+            check("banks library registered in metadata", meta.is_file() and b"Banks" in meta.read_bytes(), str(meta))
         finally:
             proc.terminate()
             try:
