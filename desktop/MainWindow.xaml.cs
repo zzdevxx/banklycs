@@ -223,7 +223,8 @@ public partial class MainWindow : Window
             string? tag = doc.RootElement.GetProperty("tag_name").GetString();
             if (string.IsNullOrWhiteSpace(tag)) return;
 
-            // Release tags follow the owner's scheme: v1.0, v2.0, ..., v2.10 (+0.1 per update).
+            // Release tags follow the owner's scheme: minor stops at x.9, then the major
+        // bumps (2.9 -> 3.0); there is no x.10. System.Version compares cleanly.
             // Normalize build component (-1 -> 0) so System.Version compares v2.10 > v2.9 cleanly.
             string digits = tag.TrimStart('v', 'V');
             if (!System.Version.TryParse(digits, out System.Version? parsedLatest)) return;

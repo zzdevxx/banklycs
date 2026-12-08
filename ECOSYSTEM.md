@@ -25,17 +25,17 @@ Sisi portal: [../banklycs-download/ECOSYSTEM.md](../banklycs-download/ECOSYSTEM.
 
 | Field | Nilai |
 |:---|:---|
-| Versi | `2.10.0` (tag `v2.10`) |
-| Berkas | `desktop/dist/Banklycs-Setup-2.10.0.exe` |
-| Ukuran | 104,77 MB (104.887.715 byte) |
-| SHA-256 | `e4ed1bb162eca869d344a957287932ecd61e936c856014f90b9978b94c40b8a9` |
+| Versi | `3.0.0` (tag `v3.0`) |
+| Berkas | `desktop/dist/Banklycs-Setup-3.0.0.exe` |
+| Ukuran | 104,77 MB (104.888.194 byte) |
+| SHA-256 | `ca7b35ccc6e3f741f50138cee274ced220fb9a47a9baf63ecb7f5cfaa18458d4` |
 | Dikonsumsi oleh | `banklycs-download/release.js` (`PROJECTS.banklycs.fallback`) |
 
 ### 2.2 Database lagu
 
 | Field | Nilai |
 |:---|:---|
-| Versi | `2026-12-08T04:20:53Z` (tag `v2.10`) |
+| Versi | `2026-12-08T04:20:53Z` (tag `v3.0`) |
 | Berkas | `database/banklycs.db` |
 | Ukuran | 104,95 MB (110.575.616 byte) |
 | SHA-256 | `4cd02867481d44d91ab141a30237a31186330075306fe10b97c639e36fa4e423` |

@@ -1,6 +1,6 @@
-# Banklycs: audit isi massal dan rilis 2.10 (8 Desember 2026)
+# Banklycs: audit isi massal dan rilis 3.0 (8 Desember 2026)
 
-Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 2.10 menerapkan semua aturan isi ke database secara massal, memperketat engine, dan menyelaraskan portal. Aset rilis 2.9 tetap ada dan tidak diubah.
+Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 3.0 menerapkan semua aturan isi ke database secara massal, memperketat engine, dan menyelaraskan portal. Aset rilis 2.9 tetap ada dan tidak diubah.
 
 ## Aturan isi yang ditegakkan (semua lagu, tanpa kecuali)
 
@@ -19,12 +19,12 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 2.10 menerapk
 - 157.294 blok berisi lebih dari 2 baris di 27.341 lagu (terpanjang 492 baris); sekarang nol, blok terpanjang 2 baris.
 - Bagian lagu lazim berisi 4 baris (bait himne). Blok data kini dipecah menjadi blok 2 baris, sehingga aturan maksimal 2 baris per slide terpenuhi di data dan saat tayang.
 
-## Perbaikan 2.10
+## Perbaikan 3.0
 
 - Engine: sinonim Spanyol dan himne, filter baris sampah, sintesis slide judul bila katalog lama tidak memilikinya, grup kosong dibuang.
 - Database: `database/ingest/normalize_db.py` diterapkan ke seluruh tabel dalam dua gelombang, menormalkan sekitar 28.800 baris marker, 2.856 baris sampah, 30.959 penambahan judul, 34.754 penghapusan header kosong, dan 348.470 pemisah blok; FTS sinkron.
 - Database baru: 54.204 lagu, 110.575.616 byte, SHA-256 `4cd02867481d44d91ab141a30237a31186330075306fe10b97c639e36fa4e423`, versi `2026-12-08T04:20:53Z`.
-- Installer 2.10: self-contained single-file, `Banklycs-Setup-2.10.0.exe`, 104.887.715 byte, SHA-256 `e4ed1bb162eca869d344a957287932ecd61e936c856014f90b9978b94c40b8a9`.
+- Installer 3.0: self-contained single-file, `Banklycs-Setup-3.0.0.exe`, 104.888.194 byte, SHA-256 `ca7b35ccc6e3f741f50138cee274ced220fb9a47a9baf63ecb7f5cfaa18458d4`.
 - `verify_release_sync.py` memeriksa aturan isi tambahan: tidak ada bagian kosong, semua lagu mulai dengan judul, tanpa anotasi kurung, chord, atau baris angka, dan tidak ada blok lebih dari 2 baris.
 
 ## Bukti verifikasi
@@ -36,16 +36,16 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 2.10 menerapk
 - `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px.
 - `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok).
 - Audit penuh 54.204 lagu setelah migrasi: judul hilang 0, bagian kosong 0, baris sampah 0, marker berhias 0, blok lebih dari 2 baris 0.
-- Instal bersih `Banklycs-Setup-2.10.0.exe` lalu jalankan: 54.204 lagu termuat, versi 2.10, semua lagu mulai dengan slide judul.
+- Instal bersih `Banklycs-Setup-3.0.0.exe` lalu jalankan: 54.204 lagu termuat, versi 3.0, semua lagu mulai dengan slide judul.
 
 ## Rilis
 
-- Tag `v2.10.0` dan GitHub Release `v2.10.0`, disalin ke origin, codeberg, dan github.
-- Aset: `Banklycs-Setup-2.10.0.exe` (104.887.715 byte) dan `database_2026-12-08_04-20-53.db` (110.575.616 byte), hash cocok dengan manifest dan `release.js`.
+- Tag `v3.0.0` dan GitHub Release `v3.0.0`, disalin ke origin, codeberg, dan github.
+- Aset: `Banklycs-Setup-3.0.0.exe` (104.888.194 byte) dan `database_2026-12-08_04-20-53.db` (110.575.616 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
-1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v2.10`.
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.0`.
 2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 

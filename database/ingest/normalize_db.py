@@ -296,11 +296,7 @@ def main() -> int:
     for row in cur.execute("SELECT id, filename, title, artist, content FROM songs"):
         new_content, cstats = clean_content(row['content'], row['title'])
         new_content, tag_count = strip_html(new_content)
-        changed = (
-            new_content != row['content']
-            or cstats['markers'] or cstats['junk'] or cstats['empty_headers']
-            or cstats['titles'] or cstats['chunks'] or tag_count
-        )
+        changed = new_content != row['content'] or tag_count > 0
         if changed:
             content_updates.append((new_content, row['id']))
             marker_lines += cstats['markers']

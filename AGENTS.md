@@ -22,6 +22,12 @@ Semua teks publik di repo ini (README, release notes, teks installer `desktop/in
 6. Bahasa Indonesia lugas dan teknis, kalimat aktif, subjek jelas.
 7. Sebelum rilis baru: jalankan `python tools/verify_release_sync.py` dan cek ulang angka di `banklycs-download/index.html` (repo terpisah, tayang di `https://zzdree.my.id/banklycs/`) terhadap sumber di atas, karena angka di sana cepat basi.
 
+## Penomoran versi (wajib)
+
+- Minor berhenti di x.9. Rilis berikutnya menaikkan major: 2.9 menjadi 3.0, 3.9 menjadi 4.0.
+- Tidak ada versi x.10 dalam bentuk apa pun (tag, installer, atau field versi aplikasi).
+- Tag rilis mengikuti pola `v<major>.<minor>.0`; installer `Banklycs-Setup-<major>.<minor>.0.exe`.
+
 ## Hal teknis yang sering salah
 
 - Desktop app meng-embed engine via `ProjectReference` ke `engine/ProEngine.csproj`; tidak ada `banklycs.exe` terpisah di installer.
