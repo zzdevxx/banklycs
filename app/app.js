@@ -43,6 +43,7 @@
   const inspectorContentEl = document.getElementById('inspector-content');
   const addToRundownBtn = document.getElementById('add-to-rundown-btn');
   const playlistNameInput = document.getElementById('playlist-name-input');
+  const createPlaylistToggle = document.getElementById('create-playlist-toggle');
   const rundownListEl = document.getElementById('rundown-list');
   const clearRundownBtn = document.getElementById('clear-rundown-btn');
   const copyWaBtn = document.getElementById('copy-wa-btn');
@@ -169,6 +170,12 @@
       if (savedName && playlistNameInput) {
         playlistNameInput.value = savedName;
       }
+
+      const savedCreatePlaylist = localStorage.getItem('pro7_create_playlist');
+      if (savedCreatePlaylist === '0' && createPlaylistToggle) {
+        createPlaylistToggle.checked = false;
+      }
+      syncPlaylistToggleState();
     } catch {
       // Corrupt or unavailable localStorage: fall back to the defaults above.
       applyScale(1.20);
@@ -269,6 +276,17 @@
       }
     } catch {
       // Quota or blocked storage: the rundown still lives in memory.
+    }
+  }
+
+  function syncPlaylistToggleState() {
+    if (!createPlaylistToggle || !playlistNameInput) return;
+    const enabled = createPlaylistToggle.checked;
+    playlistNameInput.disabled = !enabled;
+    try {
+      localStorage.setItem('pro7_create_playlist', enabled ? '1' : '0');
+    } catch {
+      // Blocked storage: the toggle still works for this session.
     }
   }
 
@@ -654,7 +672,7 @@
     setRundownActionState(state.rundown.length > 0);
 
     if (!state.rundown.length) {
-      rundownListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Playlist is empty</p></div>';
+      rundownListEl.innerHTML = '<div class="pro-empty-canvas"><p class="empty-sub-text">Playlist kosong</p></div>';
       return;
     }
 
@@ -756,7 +774,8 @@
   // Realtime Inject Action
   async function injectToProPresenter() {
     if (!state.rundown.length) return;
-    const playlistName = playlistNameInput.value.trim() || 'Sunday Service';
+    const createPlaylist = !createPlaylistToggle || createPlaylistToggle.checked;
+    const playlistName = createPlaylist ? (playlistNameInput.value.trim() || 'Sunday Service') : '';
 
     injectBtn.disabled = true;
     injectBtn.innerHTML = '<span>Compiling...</span>';
@@ -794,16 +813,20 @@
           'Inject Berhasil',
           `
             <div class="modal-status modal-status-ok">
-              ✓ Playlist '${escapeHtml(data.playlist)}' ter-inject ke ProPresenter 7
+              ${createPlaylist
+                ? `✓ Playlist '${escapeHtml(data.playlist)}' ter-inject ke ProPresenter 7`
+                : '✓ Lagu ter-inject ke ProPresenter 7 tanpa playlist'}
             </div>
             <div class="modal-detail-box">
-              <p><strong>Lagu dalam Playlist:</strong> ${data.songs_count} lagu</p>
+              ${createPlaylist ? `<p><strong>Lagu dalam Playlist:</strong> ${data.songs_count} lagu</p>` : ''}
               <p><strong>Terkompilasi ke Banks:</strong> ${compiledCount} presentasi</p>
               ${skipped.length ? `<p><strong>Terlindungi (dilewati):</strong> ${skipped.length}</p>` : ''}
             </div>
             ${skippedBox}
             <div class="modal-note">
-              Buka <strong>ProPresenter 7</strong>. Playlist aktif di Library Playlists dan siap ditayangkan langsung tanpa restart.
+              ${createPlaylist
+                ? 'Buka <strong>ProPresenter 7</strong>. Playlist aktif di Library Playlists dan siap ditayangkan langsung tanpa restart.'
+                : 'Buka <strong>ProPresenter 7</strong>. Lagu tersedia di library <strong>Banks</strong> dan siap di-drag ke playlist mana pun.'}
             </div>
           `
         );
@@ -820,7 +843,7 @@
           compiledCount > 0 ? 'Inject Sebagian' : 'Inject Gagal',
           `
             <div class="modal-status ${compiledCount > 0 ? 'modal-status-warn' : 'modal-status-error'}">
-              ${compiledCount > 0 ? '⚠' : '✕'} Playlist '${escapeHtml(data.playlist || playlistName)}' ${compiledCount > 0 ? 'ter-inject sebagian' : 'gagal di-inject'}
+              ${compiledCount > 0 ? '⚠' : '✕'} Playlist '${escapeHtml(data.playlist || playlistName || 'tanpa playlist')}' ${compiledCount > 0 ? 'ter-inject sebagian' : 'gagal di-inject'}
             </div>
             <div class="modal-detail-box">
               <p><strong>Diminta:</strong> ${data.songs_count || songFileNames.length} lagu</p>
@@ -1282,9 +1305,13 @@
       savePreferences();
     });
 
+    if (createPlaylistToggle) {
+      createPlaylistToggle.addEventListener('change', syncPlaylistToggleState);
+    }
+
     clearRundownBtn.addEventListener('click', () => {
       if (!state.rundown.length) return;
-      if (window.confirm('Clear all songs from playlist?')) {
+      if (window.confirm('Hapus semua lagu dari playlist?')) {
         state.rundown = [];
         renderRundown();
         savePreferences();

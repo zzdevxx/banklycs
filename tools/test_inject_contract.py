@@ -326,6 +326,53 @@ class InjectContractTests(unittest.TestCase):
                     f"{bak} does not hold the pre-inject bytes",
                 )
 
+    def test_reinject_same_playlist_name_replaces_contents(self) -> None:
+        # Inject must detect the playlist by name and rebuild it with the
+        # current rundown: no duplicate playlist, no stale items appended.
+        # Other playlists with different names must stay untouched.
+        with isolated_engine() as (base, pro_dir, _config_dir):
+            playlist_doc = pro_dir / "Playlists" / "Library"
+            code, result = self.inject(base, [CATALOG_SONG], name="Sunday Service")
+            self.assertEqual(code, 200, result)
+            first = playlist_doc.read_bytes()
+            self.assertEqual(first.count(b"Sunday Service"), 1, first)
+
+            code, result = self.inject(base, [CATALOG_VARIANT], name="Sunday Service")
+            self.assertEqual(code, 200, result)
+            replaced = playlist_doc.read_bytes()
+            self.assertEqual(replaced.count(b"Sunday Service"), 1, "Playlist was duplicated")
+            self.assertNotIn(b"Ku Berbahagia - KJ 392", replaced, "Stale item survived the replace")
+            self.assertIn(b"Sentuh Hatiku - Maria Shandi", replaced)
+
+            code, result = self.inject(base, [CATALOG_SONG], name="Sesi 2")
+            self.assertEqual(code, 200, result)
+            both = playlist_doc.read_bytes()
+            self.assertEqual(both.count(b"Sunday Service"), 1, "Existing playlist was dropped")
+            self.assertEqual(both.count(b"Sesi 2"), 1)
+
+    def test_inject_without_name_compiles_only(self) -> None:
+        # Compile-only mode: an empty playlist name compiles the song into
+        # Banks but must not create or rewrite any playlist.
+        with isolated_engine(bare=True) as (base, pro_dir, _config_dir):
+            playlist_doc = pro_dir / "Playlists" / "Library"
+            code, result = self.inject(base, [CATALOG_VARIANT], name="")
+            self.assertEqual(code, 200, result)
+            self.assertTrue(result["success"], result)
+            self.assertEqual(result["compiled_to_library"], 1, result)
+            self.assertFalse(playlist_doc.exists(), "Compile-only inject created a playlist")
+            self.assertTrue(
+                (pro_dir / "Libraries" / "Banks" / "Sentuh Hatiku - Maria Shandi.pro").is_file()
+            )
+
+            code, result = self.inject(base, [CATALOG_SONG], name="Sunday Service")
+            self.assertEqual(code, 200, result)
+            before = playlist_doc.read_bytes()
+            code, result = self.inject(base, [CATALOG_VARIANT], name="")
+            self.assertEqual(code, 200, result)
+            self.assertEqual(
+                playlist_doc.read_bytes(), before, "Compile-only inject rewrote the playlist"
+            )
+
     def test_unknown_song_is_not_fuzzy_matched(self) -> None:
         with isolated_engine() as (base, pro_dir, _config_dir):
             code, result = self.inject(base, [MISSING_SONG])

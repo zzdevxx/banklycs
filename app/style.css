@@ -477,6 +477,28 @@ body.pro-app {
   outline-offset: 1px;
 }
 
+.pro-playlist-name-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pro-playlist-toggle {
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--pro-scale));
+  padding: 0 calc(8px * var(--pro-scale)) calc(6px * var(--pro-scale));
+  font-size: calc(10px * var(--pro-scale));
+  color: var(--pro-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pro-playlist-toggle input {
+  accent-color: var(--pro-cyan);
+  cursor: pointer;
+  margin: 0;
+}
+
 /* Lists in Sidebar */
 .pro-list-container {
   flex: 1;

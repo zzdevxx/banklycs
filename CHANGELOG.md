@@ -2,6 +2,23 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.8.0] - 2026-12-08
+
+### Playlist
+
+- Checkbox baru "Buat/ganti playlist" di header daftar playlist. Bila dimatikan, INJECT hanya mengompilasi lagu ke library Banks dan tidak membuat atau mengubah playlist apa pun. Ini alur aman untuk lagu dadakan: inject, lalu drag lagu dari Banks ke playlist yang sudah dibuat manual di ProPresenter.
+- Input nama playlist otomatis nonaktif saat checkbox dimatikan, dan pilihannya tersimpan antar sesi.
+- Modal hasil inject membedakan kedua mode: dengan playlist, atau tanpa playlist dengan petunjuk drag dari library Banks.
+- Teks kosong daftar playlist dan konfirmasi pengosongan playlist kini berbahasa Indonesia.
+- Database tidak berubah dari 3.7: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`. Manifest hanya memperbarui tag unduhan ke `v3.8.0`.
+- Installer 3.8.0: 121.836.387 byte, SHA-256 `c3bdef39a2ae770148b65d153b8238907472e9721dc15663bdfcddf2a59879d2`.
+
+### Tes
+
+- Test kontrak inject baru: inject tanpa nama playlist mengompilasi lagu ke Banks tanpa membuat atau menulis ulang playlist.
+- Test kontrak inject baru: inject dengan nama playlist yang sama mengganti isi playlist, tidak menduplikasi playlist dan tidak menumpuk item lama; playlist dengan nama lain dipertahankan.
+- Playwright: checkbox aktif secara default, menonaktifkan input nama saat dimatikan, dan inject tanpa playlist menampilkan modal dengan petunjuk library Banks.
+
 ## [3.7.0] - 2026-12-08
 
 ### Tampilan Lirik

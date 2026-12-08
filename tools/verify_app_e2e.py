@@ -236,6 +236,18 @@ def _run_e2e() -> int:
                     assert len(page.locator("#inspector-content").inner_html()) > 100
 
                     if w == 1280:
+                        # Playlist toggle: on by default; off means compile-only
+                        # to Banks with the playlist name input disabled.
+                        toggle = page.locator("#create-playlist-toggle")
+                        assert toggle.count() == 1, "Missing create-playlist toggle"
+                        assert toggle.is_checked(), "Create-playlist toggle must default to checked"
+                        page.uncheck("#create-playlist-toggle")
+                        assert page.locator("#playlist-name-input").is_disabled(), (
+                            "Playlist name must be disabled when the toggle is off"
+                        )
+                        page.check("#create-playlist-toggle")
+                        assert not page.locator("#playlist-name-input").is_disabled()
+
                         page.click("#add-to-rundown-btn")
                         page.wait_for_timeout(200)
                         assert page.locator("#rundown-count").inner_text().strip() == "1"
@@ -248,6 +260,18 @@ def _run_e2e() -> int:
                         assert modal_title in success_titles, f"Unexpected modal title: {modal_title}"
                         page.click("#modal-ok-btn")
                         page.wait_for_timeout(200)
+
+                        # Compile-only inject: toggle off sends no playlist name.
+                        page.uncheck("#create-playlist-toggle")
+                        page.click("#inject-btn")
+                        page.wait_for_timeout(1200)
+                        modal_title = page.locator("#modal-title").inner_text().strip()
+                        assert modal_title in success_titles, f"Unexpected modal title: {modal_title}"
+                        modal_body = page.locator("#modal-body").inner_text()
+                        assert "tanpa playlist" in modal_body, f"Compile-only modal missing hint: {modal_body}"
+                        page.click("#modal-ok-btn")
+                        page.wait_for_timeout(200)
+                        page.check("#create-playlist-toggle")
 
                         # Open About & Settings modals
                         page.click("#about-btn")
