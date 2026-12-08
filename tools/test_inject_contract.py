@@ -222,6 +222,87 @@ class InjectContractTests(unittest.TestCase):
             target = pro_dir / "Libraries" / "Banks" / "Sentuh Hatiku - Maria Shandi.pro"
             self.assertTrue(target.is_file(), f"Missing compiled presentation: {target}")
 
+    def test_inject_creates_metadata_backup_snapshot(self) -> None:
+        # Inject rewrites Libraries/Library(+Data) and Playlists/Library in the
+        # ProPresenter profile. A snapshot of the pre-inject state must exist
+        # afterwards so a bad inject can be undone from Settings.
+        with isolated_engine(bare=True) as (base, pro_dir, _config_dir):
+            code, result = self.inject(base, [CATALOG_VARIANT])
+            self.assertEqual(code, 200, result)
+
+            code_list, listing = http_json(f"{base}/api/propresenter-backups")
+            self.assertEqual(code_list, 200, listing)
+            backups = listing.get("backups") or []
+            self.assertTrue(backups, f"No backup listed: {listing}")
+            oldest = backups[-1]["name"]
+            manifest = json.loads(
+                (pro_dir / "BanklycsBackups" / oldest / "manifest.json").read_text(encoding="utf-8")
+            )
+            states = {entry["path"]: entry["state"] for entry in manifest["files"]}
+            # Bare profile: the first backup predates any metadata file.
+            self.assertEqual(states.get("Libraries/Library"), "absent", manifest)
+            self.assertEqual(states.get("Playlists/Library"), "absent", manifest)
+
+    def test_restore_undoes_inject_metadata(self) -> None:
+        # Recovery path for a profile left unusable by an inject: restoring the
+        # pre-inject snapshot removes the metadata that inject created.
+        with isolated_engine(bare=True) as (base, pro_dir, _config_dir):
+            code, result = self.inject(base, [CATALOG_VARIANT])
+            self.assertEqual(code, 200, result)
+            library_meta = pro_dir / "Libraries" / "Library"
+            playlist_doc = pro_dir / "Playlists" / "Library"
+            self.assertTrue(library_meta.is_file())
+            self.assertTrue(playlist_doc.is_file())
+
+            _code_list, listing = http_json(f"{base}/api/propresenter-backups")
+            oldest = (listing.get("backups") or [])[-1]["name"]
+
+            code_no_header, _ = http_json(
+                f"{base}/api/propresenter-backups/restore", "POST", {"name": oldest}
+            )
+            self.assertEqual(code_no_header, 428)
+
+            code_restore, restore_result = http_json(
+                f"{base}/api/propresenter-backups/restore",
+                "POST",
+                {"name": oldest},
+                INJECT_HEADERS,
+            )
+            self.assertEqual(code_restore, 200, restore_result)
+            self.assertTrue(restore_result.get("success"), restore_result)
+            self.assertFalse(
+                library_meta.exists(), "Restore did not remove metadata created by the inject"
+            )
+            self.assertFalse(
+                playlist_doc.exists(), "Restore did not remove the playlist created by the inject"
+            )
+
+    def test_reinject_does_not_rewrite_identical_metadata(self) -> None:
+        # Rewriting identical metadata forces ProPresenter to reload its
+        # library and playlists, possibly while it is presenting live. A
+        # second identical inject must leave both files untouched.
+        with isolated_engine() as (base, pro_dir, _config_dir):
+            code, result = self.inject(base, [CATALOG_SONG])
+            self.assertEqual(code, 200, result)
+            library_meta = pro_dir / "Libraries" / "Library"
+            playlist_doc = pro_dir / "Playlists" / "Library"
+            before = {
+                path: (path.read_bytes(), path.stat().st_mtime_ns)
+                for path in (library_meta, playlist_doc)
+            }
+
+            code_again, result_again = self.inject(base, [CATALOG_SONG])
+            self.assertEqual(code_again, 200, result_again)
+            for path, (content, mtime_ns) in before.items():
+                self.assertEqual(
+                    path.read_bytes(), content, f"{path.name} content changed on identical re-inject"
+                )
+                self.assertEqual(
+                    path.stat().st_mtime_ns,
+                    mtime_ns,
+                    f"{path.name} was rewritten on identical re-inject",
+                )
+
     def test_unknown_song_is_not_fuzzy_matched(self) -> None:
         with isolated_engine() as (base, pro_dir, _config_dir):
             code, result = self.inject(base, [MISSING_SONG])

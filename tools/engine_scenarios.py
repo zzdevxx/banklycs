@@ -99,7 +99,7 @@ def main() -> int:
 
             # ---------- status / settings ----------
             code, st, _ = http(base, "/api/status")
-            check("status 200 + fields", code == 200 and st.get("total_songs") == 54204 and st.get("app_version") == "3.3", str(st)[:200])
+            check("status 200 + fields", code == 200 and st.get("total_songs") == 54204 and st.get("app_version") == "3.4", str(st)[:200])
             check("status db_version present", bool(st.get("db_version")), str(st.get("db_version")))
             check("status catalog not stale", st.get("catalog_stale") is False, str(st.get("catalog_stale")))
 

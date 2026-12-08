@@ -115,6 +115,10 @@ internal class Program
 		{
 			Directory.CreateDirectory(dir);
 		}
+		// Rewriting identical bytes only triggers ProPresenter's file watcher
+		// (library re-index, playlist reload) for no benefit, and races a
+		// running instance. Skip the write entirely when nothing changed.
+		if (BytesEqualIfExists(targetPath, bytes)) return;
 		string tmp = targetPath + ".tmp-" + Guid.NewGuid().ToString("N");
 		try
 		{
@@ -136,6 +140,186 @@ internal class Program
 	internal static void WriteAllTextAtomic(string targetPath, string contents)
 	{
 		WriteAllBytesAtomic(targetPath, Encoding.UTF8.GetBytes(contents));
+	}
+
+	private static bool BytesEqualIfExists(string path, byte[] bytes)
+	{
+		try
+		{
+			return File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes);
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[WARN] Gagal membandingkan berkas {path}: {ex.Message}");
+			return false;
+		}
+	}
+
+	// Before Banklycs rewrites any ProPresenter metadata file, snapshot the
+	// three files it can touch (Libraries\Library, Libraries\LibraryData,
+	// Playlists\Library) into BanklycsBackups\<timestamp>. The manifest records
+	// files that did not exist yet ("absent") so a restore can also undo a
+	// first-time registration. One restore point per operation: a backup
+	// younger than 60 seconds is reused, so a single inject (compile,
+	// register, playlist) creates exactly one snapshot.
+	internal static string BackupProPresenterMetadata(string? proPresenterDir, bool forceNew = false)
+	{
+		if (string.IsNullOrEmpty(proPresenterDir) || !Directory.Exists(proPresenterDir)) return "";
+		try
+		{
+			string root = Path.Combine(proPresenterDir, "BanklycsBackups");
+			Directory.CreateDirectory(root);
+			if (!forceNew)
+			{
+				foreach (string dir in Directory.GetDirectories(root).OrderByDescending(d => d, StringComparer.Ordinal))
+				{
+					if (DateTime.UtcNow - Directory.GetCreationTimeUtc(dir) < TimeSpan.FromSeconds(60))
+					{
+						return dir;
+					}
+				}
+			}
+			string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+			string dest = Path.Combine(root, stamp);
+			for (int suffix = 2; Directory.Exists(dest); suffix++)
+			{
+				dest = Path.Combine(root, stamp + "-" + suffix);
+			}
+			Directory.CreateDirectory(dest);
+
+			var entries = new List<Dictionary<string, object>>();
+			foreach (string rel in new string[3] { "Libraries/Library", "Libraries/LibraryData", "Playlists/Library" })
+			{
+				string src = Path.Combine(proPresenterDir, rel.Replace('/', Path.DirectorySeparatorChar));
+				var entry = new Dictionary<string, object> { ["path"] = rel };
+				if (!File.Exists(src))
+				{
+					entry["state"] = "absent";
+				}
+				else
+				{
+					try
+					{
+						byte[] bytes = File.ReadAllBytes(src);
+						string dst = Path.Combine(dest, rel.Replace('/', Path.DirectorySeparatorChar));
+						string? dstDir = Path.GetDirectoryName(dst);
+						if (!string.IsNullOrEmpty(dstDir)) Directory.CreateDirectory(dstDir);
+						File.WriteAllBytes(dst, bytes);
+						entry["state"] = "present";
+						entry["size"] = bytes.Length;
+						entry["sha256"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+					}
+					catch (Exception copyEx)
+					{
+						// Present but unreadable (ProPresenter may hold it open):
+						// restore must leave that file untouched, never delete it.
+						entry["state"] = "unavailable";
+						Console.WriteLine($"[WARN] Backup metadata dilewati ({rel}): {copyEx.Message}");
+					}
+				}
+				entries.Add(entry);
+			}
+			var manifest = new Dictionary<string, object>
+			{
+				["created_at"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+				["files"] = entries
+			};
+			File.WriteAllText(Path.Combine(dest, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+			Console.WriteLine($"  -> Backup metadata ProPresenter: {Path.GetFileName(dest)}");
+			return dest;
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[WARN] Gagal membuat backup metadata ProPresenter: {ex.Message}");
+			return "";
+		}
+	}
+
+	internal static List<string> ListProPresenterBackupNames(string? proPresenterDir)
+	{
+		var names = new List<string>();
+		if (string.IsNullOrEmpty(proPresenterDir)) return names;
+		string root = Path.Combine(proPresenterDir, "BanklycsBackups");
+		if (!Directory.Exists(root)) return names;
+		try
+		{
+			foreach (string dir in Directory.GetDirectories(root).OrderByDescending(d => d, StringComparer.Ordinal))
+			{
+				if (File.Exists(Path.Combine(dir, "manifest.json"))) names.Add(Path.GetFileName(dir));
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[WARN] Gagal membaca daftar backup: {ex.Message}");
+		}
+		return names;
+	}
+
+	// Restore one BanklycsBackups snapshot. Files recorded "absent" are
+	// removed (undoes a first-time registration); "unavailable" files are
+	// left untouched. Returns false when the name or manifest is unusable.
+	internal static bool RestoreProPresenterBackup(string? proPresenterDir, string backupName, out string message)
+	{
+		message = "";
+		if (string.IsNullOrEmpty(proPresenterDir) || string.IsNullOrWhiteSpace(backupName))
+		{
+			message = "Nama backup kosong.";
+			return false;
+		}
+		if (backupName != Path.GetFileName(backupName))
+		{
+			message = "Nama backup tidak valid.";
+			return false;
+		}
+		string dest = Path.Combine(proPresenterDir, "BanklycsBackups", backupName);
+		string manifestPath = Path.Combine(dest, "manifest.json");
+		if (!File.Exists(manifestPath))
+		{
+			message = "Backup tidak ditemukan.";
+			return false;
+		}
+		try
+		{
+			using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+			if (!manifest.RootElement.TryGetProperty("files", out JsonElement files) || files.ValueKind != JsonValueKind.Array)
+			{
+				message = "Manifest backup tidak valid.";
+				return false;
+			}
+			int restored = 0, removed = 0, skipped = 0;
+			string fullRoot = Path.GetFullPath(proPresenterDir);
+			foreach (JsonElement entry in files.EnumerateArray())
+			{
+				string rel = entry.TryGetProperty("path", out JsonElement p) ? p.GetString() ?? "" : "";
+				string state = entry.TryGetProperty("state", out JsonElement s) ? s.GetString() ?? "" : "";
+				if (string.IsNullOrWhiteSpace(rel) || rel.Contains("..")) { skipped++; continue; }
+				string target = Path.GetFullPath(Path.Combine(fullRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+				if (!target.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase)) { skipped++; continue; }
+				if (state == "present")
+				{
+					string src = Path.Combine(dest, rel.Replace('/', Path.DirectorySeparatorChar));
+					if (!File.Exists(src)) { skipped++; continue; }
+					WriteAllBytesAtomic(target, File.ReadAllBytes(src));
+					restored++;
+				}
+				else if (state == "absent")
+				{
+					if (File.Exists(target)) { File.Delete(target); removed++; }
+				}
+				else
+				{
+					skipped++;
+				}
+			}
+			message = $"Dipulihkan: {restored} berkas ditulis ulang, {removed} berkas hasil inject dihapus, {skipped} dilewati.";
+			return true;
+		}
+		catch (Exception ex)
+		{
+			message = $"Gagal memulihkan backup: {ex.Message}";
+			Console.WriteLine($"[WARN] {message}");
+			return false;
+		}
 	}
 
 	// Namespace tetap milik Banklycs untuk UUIDv5 dokumen lagu.
@@ -197,7 +381,14 @@ internal class Program
 		Playlist? existing = doc.RootNode.Playlists.Playlists.FirstOrDefault(p => p.Name.Equals(playlistName, StringComparison.OrdinalIgnoreCase));
 		if (existing == null) return false;
 		doc.RootNode.Playlists.Playlists.Remove(existing);
-		WriteAllBytesAtomic(playlistDocPath, doc.ToByteArray());
+		byte[] delBytes = doc.ToByteArray();
+		if (!BytesEqualIfExists(playlistDocPath, delBytes))
+		{
+			string? delDir = Path.GetDirectoryName(playlistDocPath);
+			string? proDir = delDir != null ? Directory.GetParent(delDir)?.FullName : null;
+			if (!string.IsNullOrEmpty(proDir)) BackupProPresenterMetadata(proDir);
+		}
+		WriteAllBytesAtomic(playlistDocPath, delBytes);
 		return true;
 	}
 
@@ -593,14 +784,20 @@ internal class Program
 					Library existing = Library.Parser.ParseFrom(File.ReadAllBytes(metaFile));
 					if (existing?.LibraryChildren != null)
 					{
+						var seenLibraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 						foreach (Library child in existing.LibraryChildren.Libraries)
 						{
 							string childPath = child.Url?.AbsoluteString ?? "";
-							if (childPath.EndsWith("Banks", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(childPath))
+							string childLocal = child.Url?.Local?.Path ?? "";
+							// Banks is re-registered below; every other registered
+							// library is preserved verbatim (deduplicated by URL).
+							// Dropping entries whose folder moved or whose URL
+							// shape differs silently unregisters libraries.
+							if (childPath.EndsWith("Banks", StringComparison.OrdinalIgnoreCase) || childLocal.Equals("Libraries/Banks", StringComparison.OrdinalIgnoreCase) || childLocal.EndsWith("/Banks", StringComparison.OrdinalIgnoreCase))
 							{
 								continue;
 							}
-							if (Directory.Exists(childPath) || childPath.Contains("Libraries"))
+							if (seenLibraries.Add(childPath + "|" + childLocal))
 							{
 								library.LibraryChildren.Libraries.Add(child);
 							}
@@ -630,6 +827,11 @@ internal class Program
 		};
 		library.LibraryChildren.Libraries.Add(item);
 		byte[] bytes = library.ToByteArray();
+		if (!BytesEqualIfExists(path, bytes) || !BytesEqualIfExists(path2, bytes))
+		{
+			string? proDir = Directory.GetParent(proLibDir)?.FullName;
+			if (!string.IsNullOrEmpty(proDir)) BackupProPresenterMetadata(proDir);
+		}
 		WriteAllBytesAtomic(path, bytes);
 		WriteAllBytesAtomic(path2, bytes);
 		Console.WriteLine($"  -> Metadata Library terdaftar: {library.LibraryChildren.Libraries.Count} library (termasuk 'Banks', library lain dipertahankan).");
@@ -792,7 +994,10 @@ internal class Program
 
 			Playlist newPlaylist = new Playlist
 			{
-				Uuid = new UUID { String = Guid.NewGuid().ToString() },
+				// Deterministic UUIDs: re-injecting the same playlist and songs
+				// produces identical bytes, which WriteAllBytesAtomic then
+				// skips instead of forcing ProPresenter to reload the playlist.
+				Uuid = new UUID { String = DeterministicSongUuid("playlist:" + playlistName) },
 				Name = playlistName,
 				Type = Playlist.Types.Type.Playlist,
 				Items = new Playlist.Types.PlaylistItems()
@@ -810,7 +1015,7 @@ internal class Program
 
 				PlaylistItem item = new PlaylistItem
 				{
-					Uuid = new UUID { String = Guid.NewGuid().ToString() },
+					Uuid = new UUID { String = DeterministicSongUuid("playlist-item:" + cleanFile) },
 					Name = songTitle,
 					Presentation = new PlaylistItem.Types.Presentation
 					{
@@ -831,6 +1036,11 @@ internal class Program
 
 			playlistDocument.RootNode.Playlists.Playlists.Add(newPlaylist);
 			byte[] bytes = playlistDocument.ToByteArray();
+			if (!BytesEqualIfExists(playlistDocPath, bytes) && plDir != null)
+			{
+				string? proDir = Directory.GetParent(plDir)?.FullName;
+				if (!string.IsNullOrEmpty(proDir)) BackupProPresenterMetadata(proDir);
+			}
 			WriteAllBytesAtomic(playlistDocPath, bytes);
 			Console.WriteLine($"[OK] Playlist '{playlistName}' berhasil didaftarkan ke ProPresenter ({songFileNames.Count} lagu)!");
 		}

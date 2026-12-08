@@ -102,7 +102,7 @@ namespace Banklycs
         private static bool InstalledRootProbed = false;
 
         // ----- Settings + dual update channels (app v2.x / database timestamp) -----
-        private const string AppVersion = "3.3";
+        private const string AppVersion = "3.4";
         private const string AppReleaseApiUrl = "https://api.github.com/repos/zzdevxx/banklycs/releases/latest";
         private const string DbManifestRemoteUrl = "https://raw.githubusercontent.com/zzdevxx/banklycs/master/database/db_manifest.json";
         private static readonly HttpClient UpdateHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -1000,6 +1000,43 @@ namespace Banklycs
                         return;
                     }
 
+                    if (rawPath.Equals("/api/propresenter-backups", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var backupItems = new List<object>();
+                        if (!string.IsNullOrEmpty(ProPresenterDir))
+                        {
+                            foreach (string backupName in Program.ListProPresenterBackupNames(ProPresenterDir))
+                            {
+                                string manifestPath = Path.Combine(ProPresenterDir, "BanklycsBackups", backupName, "manifest.json");
+                                string createdAt = "";
+                                var fileStates = new List<object>();
+                                try
+                                {
+                                    using JsonDocument mf = JsonDocument.Parse(File.ReadAllText(manifestPath));
+                                    if (mf.RootElement.TryGetProperty("created_at", out JsonElement ca)) createdAt = ca.GetString() ?? "";
+                                    if (mf.RootElement.TryGetProperty("files", out JsonElement fs) && fs.ValueKind == JsonValueKind.Array)
+                                    {
+                                        foreach (JsonElement f in fs.EnumerateArray())
+                                        {
+                                            fileStates.Add(new
+                                            {
+                                                path = f.TryGetProperty("path", out JsonElement fp) ? fp.GetString() ?? "" : "",
+                                                state = f.TryGetProperty("state", out JsonElement fst) ? fst.GetString() ?? "" : ""
+                                            });
+                                        }
+                                    }
+                                }
+                                catch (Exception mfEx)
+                                {
+                                    Console.WriteLine($"[WARN] Manifest backup {backupName} tidak terbaca: {mfEx.Message}");
+                                }
+                                backupItems.Add(new { name = backupName, created_at = createdAt, files = fileStates });
+                            }
+                        }
+                        SendJson(req, res, new { backups = backupItems, propresenter_dir = ProPresenterDir ?? "" });
+                        return;
+                    }
+
                     if (rawPath.Equals("/api/settings", StringComparison.OrdinalIgnoreCase))
                     {
                         var settingsManifest = ReadLocalDbManifest();
@@ -1706,6 +1743,65 @@ namespace Banklycs
                         return;
                     }
 
+                    if (rawPath.Equals("/api/propresenter-backups/restore", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!string.Equals(req.Headers["X-Banklycs-Inject"], "1", StringComparison.Ordinal))
+                        {
+                            SendProblem(req, res, 428, "Precondition Required", "Header X-Banklycs-Inject: 1 wajib disertakan.");
+                            return;
+                        }
+
+                        string? restoreBody = ReadBodyWithLimit(req, 10_000);
+                        if (restoreBody == null)
+                        {
+                            SendProblem(req, res, 413, "Payload Too Large", "Ukuran payload melebihi batas.");
+                            return;
+                        }
+
+                        string restoreName = "";
+                        try
+                        {
+                            using JsonDocument reqDoc = JsonDocument.Parse(restoreBody);
+                            if (reqDoc.RootElement.TryGetProperty("name", out JsonElement nameEl)) restoreName = nameEl.GetString() ?? "";
+                        }
+                        catch (Exception parseEx)
+                        {
+                            Console.WriteLine($"[WARN] Gagal deserialize request restore backup: {parseEx.Message}");
+                        }
+
+                        if (string.IsNullOrWhiteSpace(restoreName))
+                        {
+                            SendProblem(req, res, 400, "Bad Request", "Field 'name' wajib diisi.");
+                            return;
+                        }
+                        restoreName = restoreName.Trim();
+                        if (restoreName != Path.GetFileName(restoreName))
+                        {
+                            SendProblem(req, res, 400, "Bad Request", "Nama backup tidak valid.");
+                            return;
+                        }
+
+                        if (string.IsNullOrEmpty(ProPresenterDir) || !Directory.Exists(ProPresenterDir))
+                        {
+                            SendProblem(req, res, 500, "ProPresenter Not Found", "Folder ProPresenter tidak ditemukan.");
+                            return;
+                        }
+
+                        lock (InjectLock)
+                        {
+                            // Snapshot the current state first (always a fresh
+                            // folder) so this restore can itself be undone.
+                            Program.BackupProPresenterMetadata(ProPresenterDir, forceNew: true);
+                            if (!Program.RestoreProPresenterBackup(ProPresenterDir, restoreName, out string restoreMsg))
+                            {
+                                SendProblem(req, res, 404, "Backup Not Found", restoreMsg);
+                                return;
+                            }
+                            SendJson(req, res, new { success = true, name = restoreName, message = restoreMsg });
+                            return;
+                        }
+                    }
+
                     if (rawPath.Equals("/api/inject", StringComparison.OrdinalIgnoreCase))
                     {
                         if (!string.Equals(req.Headers["X-Banklycs-Inject"], "1", StringComparison.Ordinal))
@@ -1794,6 +1890,13 @@ namespace Banklycs
                             List<string> skippedModified = new List<string>();
                             var compiledThisRun = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                             var playlistEligible = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                            // Restore point before any file in the ProPresenter
+                            // profile is touched (song files, library
+                            // metadata, playlist). The writers below reuse a
+                            // backup younger than 60 seconds instead of
+                            // creating duplicates during this same inject.
+                            Program.BackupProPresenterMetadata(ProPresenterDir);
 
                             SqliteConnection? dbConn = null;
                             if (File.Exists(DatabasePath))

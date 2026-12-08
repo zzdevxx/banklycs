@@ -2,6 +2,22 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
+## [3.4.0] - 2026-12-08
+
+### Keamanan & Perbaikan
+
+- Sebelum inject, Banklycs kini membuat snapshot `Libraries\Library`, `Libraries\LibraryData`, dan `Playlists\Library` ke folder `BanklycsBackups` di profil ProPresenter. Snapshot pertama pada profil baru mencatat berkas yang belum ada, sehingga pemulihan juga dapat membatalkan registrasi pertama.
+- Snapshot dapat dipulihkan dari Settings (bagian Backup ProPresenter) setelah menutup ProPresenter. Pemulihan membuat snapshot tambahan dari keadaan saat itu, sehingga pemulihan dapat dibatalkan lagi.
+- Penulisan metadata yang isinya identik dengan berkas di disk kini dilewati, dan UUID playlist serta itemnya deterministik. Inject ulang dengan isi yang sama tidak lagi menulis ulang metadata dan tidak memicu ProPresenter memuat ulang library atau playlist.
+- Registrasi library mempertahankan semua library lain yang sudah terdaftar di metadata ProPresenter, termasuk bila folder library tersebut sudah tidak ditemukan.
+- Database tidak berubah dari 3.3: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`.
+- Installer 3.4.0: 121.812.435 byte, SHA-256 `4e71bbf8ede420cbf60ed2202feae79cbe03f1082e01dced70cb919f36d9a1a7`.
+
+### Tes
+
+- Test kontrak inject baru: snapshot backup dibuat sebelum inject, pemulihan membatalkan metadata hasil inject pertama, dan inject ulang identik tidak menulis ulang metadata.
+- Uji computer-use dengan ProPresenter 20.0.0.34 nyata: inject saat ProPresenter terbuka menghasilkan playlist dan slide yang tampil benar, ProPresenter tetap responsif, dan profil uji dikembalikan dari salinan manual.
+
 ## [3.3.0] - 2026-12-08
 
 ### Database

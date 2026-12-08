@@ -865,6 +865,60 @@
     }
   }
 
+  async function loadBackups() {
+    const listEl = document.getElementById('settings-backups-list');
+    const countEl = document.getElementById('settings-backups-count');
+    if (!listEl) return;
+    try {
+      const res = await fetch('/api/propresenter-backups');
+      const data = await res.json();
+      const backups = data.backups || [];
+      if (countEl) countEl.textContent = backups.length ? backups.length + ' backup' : '-';
+      if (!backups.length) {
+        listEl.innerHTML = '<span class="spec-path">Belum ada backup. Backup pertama dibuat otomatis sebelum inject berikutnya.</span>';
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const b of backups.slice(0, 5)) {
+        const row = document.createElement('div');
+        row.className = 'settings-path-box-row';
+        const label = document.createElement('span');
+        label.className = 'spec-path';
+        label.textContent = `Backup ${b.name} (${b.created_at || '-'})`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'settings-pill-btn';
+        btn.textContent = 'Pulihkan';
+        btn.title = 'Kembalikan Libraries dan Playlists dari backup ini. Tutup ProPresenter dulu.';
+        btn.addEventListener('click', () => restoreBackup(b.name, btn));
+        row.appendChild(label);
+        row.appendChild(btn);
+        listEl.appendChild(row);
+      }
+    } catch {
+      listEl.innerHTML = '<span class="spec-path">Engine tidak merespons.</span>';
+    }
+  }
+
+  async function restoreBackup(name, btn) {
+    if (!window.confirm(`Pulihkan backup ${name}? Libraries dan Playlists ProPresenter dikembalikan ke keadaan sebelum inject itu. Tutup ProPresenter dulu bila sedang terbuka.`)) return;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch('/api/propresenter-backups/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Banklycs-Inject': '1' },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || data.title || 'Gagal memulihkan backup');
+      showToast(data.message || 'Backup dipulihkan');
+      loadBackups();
+    } catch (err) {
+      showToast('Gagal memulihkan backup: ' + err.message);
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function recheckAppUpdate() {
     const result = document.getElementById('app-update-result');
     const link = document.getElementById('app-update-link');
@@ -1031,6 +1085,7 @@
 
     updateSettingsStatusText();
     loadUpdateSettings();
+    loadBackups();
 
     if (settingsThemeSelect && state.activeTheme) {
       for (let i = 0; i < settingsThemeSelect.options.length; i++) {
