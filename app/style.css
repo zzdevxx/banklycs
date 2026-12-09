@@ -62,7 +62,7 @@
   --font-sm: calc(11px * var(--pro-scale));
   --font-title: calc(14px * var(--pro-scale));
   --font-slide: calc(20px * var(--pro-scale));
-  --slide-min-width: calc(280px * var(--pro-scale));
+  --slide-min-width: calc(320px * var(--pro-scale));
 }
 
 /* CSS Reset */
@@ -153,7 +153,7 @@ body.pro-app {
 
 .pro-search-input {
   width: 100%;
-  height: calc(38px * var(--pro-scale));
+  height: calc(36px * var(--pro-scale));
   min-height: 44px;
   background-color: #1a1a1a;
   border: 1px solid var(--pro-border);
@@ -241,7 +241,10 @@ body.pro-app {
   font-weight: 600;
   letter-spacing: 0.02em;
   padding: calc(4px * var(--pro-scale)) calc(7px * var(--pro-scale));
-  min-height: 26px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 3px;
   cursor: pointer;
   white-space: nowrap;
@@ -288,7 +291,7 @@ body.pro-app {
 /* ProPresenter Buttons with 5-State Interactive Contract */
 .pro-btn-ghost {
   height: calc(32px * var(--pro-scale));
-  min-height: 28px;
+  min-height: 44px;
   padding: 0 calc(10px * var(--pro-scale));
   background-color: transparent;
   border: 1px solid transparent;
@@ -329,7 +332,7 @@ body.pro-app {
    kata kerja tunggal khas operator ProPresenter, bukan penekanan kalimat. */
 .pro-btn-primary {
   height: calc(32px * var(--pro-scale));
-  min-height: 28px;
+  min-height: 44px;
   padding: 0 calc(14px * var(--pro-scale));
   background-color: var(--pro-blue-solid);
   color: #ffffff;
@@ -822,7 +825,7 @@ body.pro-app {
 
 .pro-btn-secondary {
   height: calc(30px * var(--pro-scale));
-  min-height: 28px;
+  min-height: 44px;
   padding: 0 calc(14px * var(--pro-scale));
   background-color: #383838;
   border: 1px solid var(--pro-border-strong);
@@ -905,8 +908,7 @@ body.pro-app {
 }
 
 .pro-slide-card.blank-card {
-  border-style: dashed;
-  border-color: #444444;
+  border-color: var(--pro-border-strong);
 }
 
 /* Centered High-Contrast Projection Text - ProPresenter 7 Native Match
@@ -942,10 +944,10 @@ body.pro-app {
 }
 
 .slide-text-blank {
-  color: var(--pro-text-muted) !important;
-  font-size: calc(3.2cqw * var(--pro-scale) / 1.2) !important;
-  font-style: italic;
-  font-weight: 500 !important;
+  color: #ffffff !important;
+  font-size: calc(4.64cqw * var(--pro-scale) / 1.2) !important;
+  font-style: normal;
+  font-weight: 700 !important;
 }
 
 /* ProPresenter Slide Badge Strip at Bottom */
@@ -1179,7 +1181,7 @@ body.pro-app {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: calc(14px * var(--pro-scale));
-  padding-bottom: calc(26px * var(--pro-scale));
+  padding-bottom: calc(14px * var(--pro-scale));
   display: flex;
   flex-direction: column;
   gap: calc(12px * var(--pro-scale));
@@ -1221,8 +1223,8 @@ body.pro-app {
   font-weight: 800;
   width: calc(30px * var(--pro-scale));
   height: calc(30px * var(--pro-scale));
-  min-width: 26px;
-  min-height: 26px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 4px;
   cursor: pointer;
   display: flex;
@@ -1324,7 +1326,10 @@ body.pro-app {
   font-size: calc(10px * var(--pro-scale));
   font-weight: 700;
   padding: calc(3px * var(--pro-scale)) calc(9px * var(--pro-scale));
-  min-height: 24px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 3px;
   cursor: pointer;
   transition: all 0.12s ease;
@@ -1362,7 +1367,7 @@ body.pro-app {
 .settings-select {
   width: 100%;
   height: calc(32px * var(--pro-scale));
-  min-height: 28px;
+  min-height: 44px;
   background-color: #222222;
   border: 1px solid var(--pro-border);
   border-radius: 4px;
