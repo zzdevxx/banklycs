@@ -69,32 +69,24 @@ Sidak isi database selesai untuk seluruh tabel tanpa sampel. Rilis 3.0 menerapka
 - Visual: glow thumb slider dan foto penulis dihapus (R-13). Token `--pro-cyan` diganti `--pro-blue-soft: #5eb1ff` (teks kecil 6,81:1 di atas `#242424`); ikon folder dan playlist biru lembut; oranye chrome dekoratif (badge nilai skala, tombol pill, handle Tentang, sakelar, bingkai foto) diganti biru atau netral, oranye dipertahankan hanya untuk badge kategori READY dan status peringatan. Kelas `pro-badge-cyan` diganti `pro-badge-blue`. Panah keluar ditambahkan pada tautan pill Buka Portal Unduhan agar konsisten dengan dua kartu tautan. Hover `.pro-playlist-row` dihapus. Komentar alasan label INJECT kapital ditambahkan di `.pro-btn-primary`.
 - Arah desain dicatat di `DESIGN.md` baru (repo aplikasi sebelumnya tidak punya): konsol gelap untuk ruangan proyeksi, dial ENERGY 1 / RHYTHM 1 / MOTION 1, satu aksen chrome biru.
 
-## Perbaikan 4.0
-
-- Loop presisi visual atas 3.9 berdasarkan tangkapan computer use aplikasi nyata pada 1920px dan 1024x640, plus toast. Temuan dan perbaikan: tinggi kontrol toolbar tidak seragam (pencarian 46px lawan tab 26px dan tombol 38px), kini kelimanya terukur tepat 44px (tab memakai flex tengah, pencarian `calc(36px * skala)` minimum 44px).
-- Kontrol Pengaturan minimum 44px seluruhnya: `.settings-pill-btn`, `.settings-stepper-btn`, `.settings-select`.
-- Judul slide BLANK pada preview: `.slide-text-blank` kini putih tegas sebesar lirik (`4.64cqw`, berat 700, tanpa italic), dan `.pro-slide-card.blank-card` berbatas solid. Sebelumnya kecil miring abu dengan batas putus-putus.
-- `--slide-min-width` 280px menjadi 320px (berskala): grid slide 3 kolom pada lebar penuh.
-- Catatan Backup dan Proteksi di Pengaturan dipangkas menjadi 1-2 kalimat. Placeholder pencarian menjadi `Cari lagu atau artis` agar muat pada sidebar 1024px. `showSettings` mereset `scrollTop` badan dialog setelah fokus otomatis (fokus ke tombol Simpan menggulung ke bawah; reset kedua setelah `openDialog` memperbaikinya, terverifikasi Playwright scrollTop kembali 0). Padding bawah `.settings-body` 26px menjadi 14px (berskala).
-
 ## Bukti verifikasi
 
 - `dotnet build desktop/Banklycs.App.csproj -c Release -r win-x64`: 0 warning, 0 error.
 - `python -m unittest tools.test_normalize_db tools.test_verify_release_sync tools.test_inject_contract tools.test_display_case`: 42 test lulus, termasuk test kontrak `.bak` bergulir, test compile-only, test ganti isi playlist, dan suite display-case 3.7.
 - `python tools/engine_scenarios.py`: 73/73 lulus. Probe adversarial: 39/39 lulus. Skenario database: 24/24 lulus.
 - `python database/ingest/normalize_db.py --dry`: 0 baris berubah (idempoten).
-- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px dengan 0 error konsol pada aplikasi staging 4.0. Test ini kini juga menegaskan tab JAWA (tab terakhir) berada penuh di dalam viewport pada setiap lebar uji.
-- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok, versi csproj, server, dan iss sama-sama 4.0).
+- `python tools/verify_app_e2e.py`: lulus, termasuk Playwright di 1000/1280/1366/1440 px dengan 0 error konsol pada aplikasi staging 3.9. Test ini kini juga menegaskan tab JAWA (tab terakhir) berada penuh di dalam viewport pada setiap lebar uji.
+- `python tools/verify_release_sync.py`: PASS (semua angka banklycs-portal cocok, versi csproj, server, dan iss sama-sama 3.9).
 - Audit penuh lewat gate rilis: judul hilang 0, bagian kosong 0, baris sampah 0, marker berhias 0, blok lebih dari 2 baris 0, bagian selain BLANK yang lebih dari 2 baris 0.
 
 ## Rilis
 
-- Tag `v4.0.0` dan GitHub Release `v4.0.0`, disalin ke origin, codeberg, dan github.
-- Aset: `Banklycs-Setup-4.0.0.exe` (121.834.893 byte, SHA-256 `03aaf09019798476709242c9745c29acf95c7ec1445c51d76975b761d5e525dd`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
+- Tag `v3.9.0` dan GitHub Release `v3.9.0`, disalin ke origin, codeberg, dan github.
+- Aset: `Banklycs-Setup-3.9.0.exe` (121.834.722 byte, SHA-256 `977ffb0ca3970d28b953c29734449801cad89473f9eeec188d9f49208e87125d`) dan `database_2026-12-08_07-14-09.db` (146.845.696 byte), hash cocok dengan manifest dan `release.js`.
 
 ## Langkah setelah rilis
 
-1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v4.0.0`.
+1. Deploy portal ke `zzdree.my.id/banklycs/` karena tautan langsung menunjuk ke aset `v3.9.0`.
 2. Posting Threads dan Telegram menunggu teks final dan kredensial dari pemilik.
 3. Jalankan `verify_release_sync.py` lagi setelah deploy untuk memastikan tautan aset hidup.
 

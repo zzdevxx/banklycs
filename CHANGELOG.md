@@ -2,24 +2,6 @@
 
 Semua perubahan penting Banklycs dicatat di berkas ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan proyek memakai semver dengan aturan minor berhenti di x.9, rilis berikutnya menaikkan major (2.9 menjadi 3.0). Tidak ada versi x.10.
 
-## [4.0.0] - 2026-12-09
-
-### Perapihan Presisi UI
-
-- Pass-loop visual atas seluruh layar pada aplikasi nyata (1920px dan 1024px): semua kontrol di toolbar kini tinggi yang sama persis 44px (kotak pencarian, tab kategori, Pengaturan, Tentang, INJECT, dan Tambah ke Playlist), diukur langsung dari layout. Sebelumnya kotak pencarian lebih tinggi dari tombol tetangganya.
-- Kontrol Pengaturan diseragamkan ke minimum 44px: tombol pill (Buka Folder, Periksa Sekarang, Pulihkan, Bersihkan Banks), tombol stepper skala A- dan A+, dan dropdown tema.
-- Judul slide kosong pada preview kini sebesar teks lirik biasa, putih tegas tanpa italic, dan berbatas solid. Sebelumnya kecil, miring, abu-abu, dan berbatas putus-putus sehingga terbaca seperti sisa.
-- Kartu slide diperbesar (lebar minimum 320px berskala): pada lebar penuh kini tampil 3 kolom, teks lebih terbaca.
-- Catatan Pengaturan dipangkas menjadi satu sampai dua kalimat pendek. Placeholder pencarian dipersingkat agar tidak terpotong pada jendela 1024px. Dialog Pengaturan kini selalu terbuka dari posisi gulir paling atas.
-- Database tidak berubah dari 3.9: 54.204 lagu, 146.845.696 byte, SHA-256 `758e432498ea251220535620c32aa51d065d3abdfabd0a62db6341d2bd25e91b`. Manifest hanya memperbarui tag unduhan ke `v4.0.0`.
-- Installer 4.0.0: 121.834.893 byte, SHA-256 `03aaf09019798476709242c9745c29acf95c7ec1445c51d76975b761d5e525dd`.
-
-### Tes
-
-- Pengukuran layout Playwright: tinggi kelima kontrol toolbar sama-sama 44px, dan `scrollTop` badan Pengaturan kembali 0 setelah ditutup dan dibuka lagi.
-- `verify_app_e2e.py` lulus pada aplikasi 4.0 (Playwright 1000/1280/1366/1440px, 0 error konsol).
-- Verifikasi computer use pada aplikasi terpasang 4.0: layar utama, pencarian dan preview, Pengaturan, Tentang, keadaan kosong, dan ukuran jendela 1024x640.
-
 ## [3.9.0] - 2026-12-09
 
 ### Audit Antislop UI

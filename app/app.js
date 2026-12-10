@@ -1153,11 +1153,7 @@
       updateThemePreview();
     }
 
-    const settingsBody = settingsOverlay.querySelector('.settings-body');
     openDialog(settingsOverlay, settingsSaveBtn);
-    // openDialog focuses the save button, which scrolls the body to the
-    // bottom; reset again so the dialog always opens at the top.
-    if (settingsBody) settingsBody.scrollTop = 0;
   }
 
   function cancelSettings() {
